@@ -1,0 +1,61 @@
+# Changelog
+
+All notable changes to Sumatra are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and Sumatra uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+How to add entries and make a release is described in [docs/RELEASING.md](docs/RELEASING.md).
+
+## [Unreleased]
+
+### Added
+- Help > About dialog showing the version, exact build, and the Qt and VTK versions.
+- `--help` and `--version` command line options.
+- Version information in the Windows file properties of `Sumatra.exe`.
+- This changelog and a documented release process.
+
+### Changed
+- Source code reorganised into three layers: `src/geometry` (algorithms),
+  `src/core` (scene) and `src/app` (Qt user interface).
+- The version number is now defined once, in `CMakeLists.txt`, and generated into the code.
+- Build uses CMake presets. VTK is built by the project in `deps/`, and GEL is
+  downloaded automatically, so no environment variables other than `QTDIR` are needed.
+- Upgraded to VTK 9.7 and GEL 0.8. Requires Qt 6.5 or newer, CMake 3.28 or newer
+  and a C++20 compiler.
+
+### Removed
+- Unused dependency on Qt Xml.
+
+## [0.2.0] - 2022-10-19
+
+First release with a Windows installer. Tagged in git as `0.2.0`.
+
+### Added
+- Decimation (DecimatePro, quadric decimation and quadric clustering).
+- Subdivision (linear, butterfly and loop).
+- Smoothing (Laplacian and windowed sinc).
+- Windows installer with Start menu entry and file associations for `.vtp` and `.stl`.
+- Export of the full scene.
+
+### Fixed
+- Reading multi-object and textured OBJ files.
+- Debug builds.
+
+## [0.1.0] - 2022-05-12
+
+First version of the cross-platform Qt rewrite of the original MFC Sumatra. Not released separately.
+
+### Added
+- Opening surfaces by menu, drag and drop or command line; saving surfaces.
+- Runs on Windows and Linux.
+- Object properties: colours, opacity, point size, points rendered as spheres,
+  culling, scalar ranges.
+- Actor and camera interaction modes, point picking with cell information.
+- Cutting with a plane, annotation with a marker sphere, undo of manipulations.
+- Show axes and scalar bar, choose background colour.
+- Compute and visualise normals, feature edges, connectivity.
+- Geometric primitives (sphere, cube, cylinder, ...).
+- Settings file (`SumatraSettings.json`).
+
+[Unreleased]: https://github.com/RasmusRPaulsen/Sumatra/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/RasmusRPaulsen/Sumatra/releases/tag/0.2.0

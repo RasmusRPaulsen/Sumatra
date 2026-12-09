@@ -43,3 +43,10 @@
 
 # Build directory
 build/
+
+# CMake: personal presets and IDE folders
+CMakeUserPresets.json
+.vs/
+out/
+.idea/
+cmake-build-*/

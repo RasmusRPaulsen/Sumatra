@@ -1,0 +1,12 @@
+# Normalise line endings in the repository; check out with the platform's default
+* text=auto
+
+*.bat  text eol=crlf
+*.rc   text eol=crlf
+*.rc.in text eol=crlf
+*.sh   text eol=lf
+
+*.ico  binary
+*.png  binary
+*.jpg  binary
+*.exe  binary

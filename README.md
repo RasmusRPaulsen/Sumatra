@@ -1,85 +1,57 @@
 # Sumatra
-Surface manipulation and transformation toolkit (Sumatra) - a fast and versatile mesh viewer
 
-This is very much a work in progress and the documentation needs severe upgrading.
+Surface Manipulation and Transformation Toolkit: a fast and versatile viewer and
+processing tool for triangle meshes and point clouds, for Windows and Linux.
 
+Sumatra opens VTK (`.vtk`, `.vtp`), STL, PLY and OBJ files, and lets you inspect
+and process them: normals, decimation, subdivision, smoothing, connectivity,
+feature edges, cutting with planes, annotation and more.
 
-## TODO
-- Smooth dialog - add vtkConstrainedSmoothingFilter
-- ICP
-- Compare
-- Scalars: smoothing, thresholding, connectivity
+This is the cross-platform Qt version. It replaces the original Windows-only MFC
+Sumatra, and not all of the original features have been ported yet.
 
-## Install Qt
+## Installing
 
-- Download and install Qt in C:\Qt
-- Add environment variable QTDIR=C:\Qt\6.2.3\msvc2019_64
-- Add path %QTDIR%\bin
-- Add path %QTDIR%\lib
+Download the installer for your platform from the
+[releases page](https://github.com/RasmusRPaulsen/Sumatra/releases).
 
-## Install CMake
+## Using
 
-## Install VTK
+- Open files with **File > Open**, by dragging them onto the window, or on the command
+  line: `Sumatra mesh1.stl mesh2.vtp`
+- `Sumatra --help` lists the command line options; **Help > About** shows the version.
+- Colours, point size and line width defaults are set in `SumatraSettings.json`,
+  next to the program.
 
-- Download VTK 9.1.0
-- Use CMake
-- Enable Qt
-- Compile VTK
+## Building from source
 
-- Add environment variable VTK_DIR=C:\libs\bin\VTK-9.1-MSVC2022
-- Add path %VTK_DIR%\bin\Release
+See [docs/BUILDING.md](docs/BUILDING.md). In short, with Qt installed and `QTDIR` set:
 
-## Install GEL
+```
+cd deps && cmake --preset release && cmake --build --preset release && cd ..
+cmake --preset release
+cmake --build --preset release
+```
 
-- Get latest version af GEL from Github
-- Compile using CMake
-- Add environment variable GEL_SRC_DIR=C:\Users\rapa\Documents\src\libs\GEL
+## Project layout
 
-### Videos and inspirations
+| Folder       | Contents                                                            |
+|--------------|---------------------------------------------------------------------|
+| `src/geometry` | Mesh and point cloud algorithms (custom VTK filters, GEL remeshing). No Qt. |
+| `src/core`   | The scene: surfaces, rendering state and operations on them.         |
+| `src/app`    | The Qt user interface: main window, 3D view and dialogs.            |
+| `resources`  | Icons, default settings, Windows resource file.                     |
+| `deps`       | Builds VTK with the modules Sumatra needs.                          |
+| `cmake`      | CMake helper modules (version, dependencies, compiler options).     |
+| `packaging`  | Installer configuration.                                            |
+| `docs`       | Build and release documentation.                                    |
 
+## Versions and changes
 
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and
+[docs/RELEASING.md](docs/RELEASING.md) for how versions and releases work.
 
-### Qt creating menus
-(https://doc.qt.io/archives/qt-4.8/designer-creating-mainwindows.html)
-(https://doc.qt.io/qt-5/qtwidgets-mainwindows-menus-example.html)
-(https://www.youtube.com/watch?v=8z191FSk7n4)
+## License
 
-### Qt drag and drop
-(https://wiki.qt.io/Drag_and_Drop_of_files#Drag_and_Drop_of_files_on_QMainWindows)
-(https://doc-snapshots.qt.io/qt6-dev/dnd.html)
-(https://flylib.com/books/en/2.18.1/enabling_drag_and_drop.html)
-
-### Qt dialogs
-Passing values forth and back:
-(https://stackoverflow.com/questions/20948665/passing-a-variable-to-other-dialog-qt)
-
-### Parsing JSON
-(https://doc.qt.io/qt-5/qtcore-serialization-savegame-example.html)
-
-### Creating installer
-(https://doc.qt.io/qtinstallerframework/index.html)
-(https://www.youtube.com/watch?v=1pKMcwJZay4)
-(https://medium.com/swlh/how-to-deploy-your-qt-cross-platform-applications-to-windows-operating-system-by-using-windeployqt-a7cd5663d46e)
-(https://stackoverflow.com/questions/27521586/setting-program-files-as-a-default-installation-directory-in-the-qt-installer)
-(https://stackoverflow.com/questions/58728532/qt-installer-framework-not-registering-file-type=
-(https://github.com/apalomer/image_view/tree/master/installer)
-
-
-### C++ naming conventions 
-- from Google: (https://google.github.io/styleguide/cppguide.html#Naming)
-- from Qt: (https://wiki.qt.io/Qt_Coding_Style)
-
-## Linux build and installation
-
-### Qt
-(https://doc.qt.io/qt-6/linux.html)
-
-
-### VTK
-(https://gitlab.kitware.com/vtk/vtk/-/blob/master/Documentation/dev/build.md)
-
-
-
-### Building Qt application on Linux
-(https://vitux.com/compiling-your-first-qt-program-in-ubuntu/)
-
+MIT, see [LICENSE](LICENSE). Sumatra uses [Qt](https://www.qt.io) (LGPL v3),
+[VTK](https://vtk.org) (BSD) and [GEL](https://github.com/janba/GEL) (MIT).
