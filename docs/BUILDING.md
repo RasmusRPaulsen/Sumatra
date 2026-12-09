@@ -65,6 +65,19 @@ run directly.
 Visual Studio, VS Code (CMake Tools extension), CLion and Qt Creator all read
 `CMakePresets.json`: open the folder and choose the *Release* or *Debug* preset.
 
+## Packages
+
+To build the Windows installer and zip locally (the installer needs
+[NSIS](https://nsis.sourceforge.io)):
+
+```
+cd build/release
+cpack                 # installer and zip, or: cpack -G ZIP
+```
+
+The packages are written to `build/release/packages`. The Linux AppImage is built by
+the GitHub workflow (`.github/workflows/build.yml`), which shows the steps.
+
 ## Options
 
 | CMake variable                 | Default  | Meaning                                         |

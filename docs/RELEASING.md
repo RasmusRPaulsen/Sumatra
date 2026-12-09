@@ -40,18 +40,42 @@ than "fix flag in vtkWindowedSincPolyDataFilter call".
 
 ## Making a release
 
-1. Make sure `main` builds and works.
+1. Make sure `main` builds and works. Every push builds installers: on the
+   repository's *Actions* tab, open the latest run and download the packages under
+   *Artifacts* to try them before releasing.
 2. Decide the new version number from the changelog entries (see the table above).
 3. In `CMakeLists.txt`, set `project(Sumatra VERSION x.y.z ...)`.
 4. In `CHANGELOG.md`:
    - rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD` and add a new empty
      `## [Unreleased]` above it;
    - update the comparison links at the bottom.
-5. Commit: `git commit -am "Release x.y.z"`
-6. Tag and push: `git tag -a vx.y.z -m "Sumatra x.y.z"` and `git push origin main vx.y.z`
+5. Check the release notes come out right: `python tools/release_notes.py vx.y.z`
+6. Commit: `git commit -am "Release x.y.z"`
+7. Tag and push: `git tag -a vx.y.z -m "Sumatra x.y.z"` and `git push origin main vx.y.z`
+
+Pushing the tag starts the build on GitHub. When it finishes (a few minutes, or
+longer if VTK has to be rebuilt) there is a **draft** release on the repository's
+*Releases* page with:
+
+- `Sumatra-x.y.z-win64.exe`: Windows installer
+- `Sumatra-x.y.z-win64.zip`: Windows, portable (unzip and run `bin/Sumatra.exe`)
+- `Sumatra-x.y.z-x86_64.AppImage`: Linux (make executable and run)
+
+and the changelog section as release notes. Check it, then press **Publish release**.
+
+The build refuses to make a release if the tag, the version in `CMakeLists.txt` and
+the changelog don't agree.
 
 Tags always start with `v` (`v0.3.0`). The tag `0.2.0` predates this convention.
 
-Once continuous integration is set up, pushing the tag builds the Windows installer
-and the Linux AppImage and publishes them as a GitHub release, with the changelog
-section as release notes.
+## What the packages contain
+
+- Sumatra, the VTK libraries, Qt with its plugins and, on Windows, the Visual C++
+  runtime, so nothing else needs to be installed.
+- `SumatraSettings.json` next to the program.
+- Licenses of Sumatra and the third-party libraries, in `share/doc/sumatra`.
+
+The Windows installer adds a Start menu entry, a desktop shortcut and an uninstaller,
+and adds Sumatra to *Open with* for `.vtk`, `.vtp`, `.stl`, `.ply` and `.obj` files
+without changing the default program for them. Installing a new version replaces the
+old one.

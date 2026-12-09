@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.28)
 
+# CMake 4.x: normalise paths before matching runtime-dependency exclude patterns
+if(POLICY CMP0207)
+    cmake_policy(SET CMP0207 NEW)
+endif()
+
 # The version number lives here and only here. Everything else (window title,
 # About box, Windows file properties, installer, release notes) is generated
 # from it. See docs/RELEASING.md.
@@ -31,3 +36,5 @@ include(SumatraVersion)
 include(SumatraDependencies)
 
 add_subdirectory(src)
+
+include(SumatraPackaging)

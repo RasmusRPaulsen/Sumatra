@@ -1,4 +1,9 @@
-# Builds Sumatra on Windows and Linux for every push and pull request.
+# Builds and packages Sumatra on Windows and Linux for every push and pull request.
+# The packages (Windows installer and zip, Linux AppImage) are attached to each
+# run as artifacts, so every build can be downloaded and tried.
+#
+# Pushing a tag vX.Y.Z also creates a draft GitHub release with the packages and
+# the CHANGELOG.md section for X.Y.Z as release notes. See docs/RELEASING.md.
 #
 # VTK is built from source by deps/ the first time and then cached, so it is
 # only rebuilt when the VTK version or deps/CMakeLists.txt changes, or the Qt
@@ -9,8 +14,12 @@ name: Build
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -43,6 +52,11 @@ jobs:
         with:
           fetch-depth: 0  # full history and tags, for git describe
 
+      # Fail early if the tag, CMakeLists.txt and CHANGELOG.md disagree
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/v') && runner.os == 'Linux'
+        run: python3 tools/release_notes.py "$GITHUB_REF_NAME" > /dev/null
+
       - name: Set up CMake and Ninja
         uses: lukka/get-cmake@v4.5.1
 
@@ -57,7 +71,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential libgl1-mesa-dev libegl1-mesa-dev libglu1-mesa-dev \
             libx11-dev libxt-dev libxcursor-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype-dev
+            libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype-dev \
+            libxcb-cursor0 libfuse2t64
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4.5.0
@@ -104,3 +119,79 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: ./build/release/src/app/Sumatra --version
+
+      # Windows: NSIS installer and portable zip, via CPack (cmake/SumatraPackaging.cmake)
+      - name: Install NSIS
+        if: runner.os == 'Windows'
+        run: choco install nsis --no-progress -y
+
+      - name: Package for Windows
+        if: runner.os == 'Windows'
+        working-directory: build/release
+        run: cpack
+
+      # Linux: AppImage, from the installed tree plus Qt deployed by linuxdeploy
+      - name: Package for Linux
+        if: runner.os == 'Linux'
+        run: |
+          VERSION=$(git describe --tags --match 'v[0-9]*' --always | sed 's/^v//')
+          cmake --install build/release --component Sumatra --prefix AppDir/usr
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-qt-x86_64.AppImage
+          export QMAKE="$QT_ROOT_DIR/bin/qmake"
+          export LD_LIBRARY_PATH="$PWD/AppDir/usr/lib:$QT_ROOT_DIR/lib:${LD_LIBRARY_PATH:-}"
+          export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"
+          export LINUXDEPLOY_OUTPUT_VERSION="$VERSION"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
+          mkdir -p build/release/packages
+          mv Sumatra-*.AppImage build/release/packages/
+
+      - name: Smoke test AppImage
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: ./build/release/packages/Sumatra-*.AppImage --version
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: Sumatra-${{ matrix.name }}
+          path: |
+            build/release/packages/Sumatra-*.exe
+            build/release/packages/Sumatra-*.zip
+            build/release/packages/Sumatra-*.AppImage
+          if-no-files-found: error
+
+  # Only for tags vX.Y.Z: draft release with the packages from both builds.
+  # Review it on GitHub and press "Publish release".
+  release:
+    name: Draft GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Release notes from CHANGELOG.md
+        run: python3 tools/release_notes.py "$GITHUB_REF_NAME" > release-notes.md
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --draft --verify-tag \
+            --title "Sumatra ${GITHUB_REF_NAME#v}" \
+            --notes-file release-notes.md

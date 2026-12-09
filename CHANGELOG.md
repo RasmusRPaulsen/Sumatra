@@ -14,6 +14,10 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 - Version information in the Windows file properties of `Sumatra.exe`.
 - This changelog and a documented release process.
 - Automated Windows and Linux builds on GitHub for every push.
+- Windows installer built with CPack/NSIS: Start menu entry, desktop shortcut,
+  uninstaller, and *Open with Sumatra* for `.vtk`, `.vtp`, `.stl`, `.ply` and `.obj` files.
+- Portable Windows zip and a Linux AppImage.
+- License texts of Sumatra and the third-party libraries are included in all packages.
 
 ### Changed
 - Source code reorganised into three layers: `src/geometry` (algorithms),
@@ -26,6 +30,7 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 
 ### Removed
 - Unused dependency on Qt Xml.
+- The manual Qt Installer Framework installer (replaced by the CPack installer).
 
 ## [0.2.0] - 2022-10-19
 

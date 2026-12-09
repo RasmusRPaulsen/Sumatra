@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sumatra
+GenericName=Mesh Viewer
+Comment=Surface Manipulation and Transformation Toolkit
+Exec=Sumatra %F
+Icon=sumatra
+Terminal=false
+Categories=Graphics;3DGraphics;
+Keywords=mesh;surface;point cloud;STL;PLY;OBJ;VTK;
