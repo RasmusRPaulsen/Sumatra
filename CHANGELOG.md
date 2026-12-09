@@ -13,6 +13,7 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 - `--help` and `--version` command line options.
 - Version information in the Windows file properties of `Sumatra.exe`.
 - This changelog and a documented release process.
+- Automated Windows and Linux builds on GitHub for every push.
 
 ### Changed
 - Source code reorganised into three layers: `src/geometry` (algorithms),

@@ -1,5 +1,7 @@
 # Sumatra
 
+[![Build](https://github.com/RasmusRPaulsen/Sumatra/actions/workflows/build.yml/badge.svg)](https://github.com/RasmusRPaulsen/Sumatra/actions/workflows/build.yml)
+
 Surface Manipulation and Transformation Toolkit: a fast and versatile viewer and
 processing tool for triangle meshes and point clouds, for Windows and Linux.
 
