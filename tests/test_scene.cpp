@@ -4,10 +4,12 @@
 // Each check prints PASS/FAIL; the program returns the number of failures.
 
 #include "3DScene.h"
+#include "Process3DData.h"
 #include "SumatraSettings.h"
 
 #include <vtkCamera.h>
 #include <vtkCellArray.h>
+#include <vtkDataArray.h>
 #include <vtkNew.h>
 #include <vtkPointData.h>
 #include <vtkPolyData.h>
@@ -183,6 +185,47 @@ int main()
     scene.MergeAllSets();
     const unsigned int merged = scene.GetNumberOfSurfaces() - 1;
     check(scene.GetPolyData(merged)->GetNumberOfPoints() == allPoints, "merge all sets keeps every point");
+
+    // --- Priority 1 features: trapezoid, compare, ICP, closest points, merge --
+    scene.CreateTrapezoid(2, 2, 2, 90, 90, true);
+    check(polygons(scene, scene.GetNumberOfSurfaces() - 1) > 0, "create trapezoid");
+
+    // The mirrored sphere has the same shape, so all distances are (close to) zero
+    check(scene.DoCompare(0, mirrored, false, false, false), "compare runs");
+    vtkDataArray* distances = scene.GetPolyData(scene.GetNumberOfSurfaces() - 1)->GetPointData()->GetScalars();
+    double range[2] = { 1, 1 };
+    if (distances)
+        distances->GetRange(range);
+    check(distances && std::abs(range[0]) < 1e-3 && std::abs(range[1]) < 1e-3,
+        "compare of identical shapes gives zero distances");
+
+    const int beforeClosest = scene.GetNumberOfSurfaces();
+    scene.FindClosestPoints(0, mirrored, false, 0.01);
+    check(scene.GetNumberOfSurfaces() == beforeClosest + 1 &&
+          scene.GetPolyData(beforeClosest)->GetNumberOfPoints() == scene.GetPolyData(0)->GetNumberOfPoints(),
+        "find closest points keeps all points of an identical shape");
+
+    scene.DoMerge(0, mirrored);
+    check(scene.GetPolyData(scene.GetNumberOfSurfaces() - 1)->GetNumberOfPoints() ==
+          scene.GetPolyData(0)->GetNumberOfPoints() + scene.GetPolyData(mirrored)->GetNumberOfPoints(),
+        "merge points combines both point sets");
+
+    // ICP: a sphere shifted by 0.2 in x is moved back onto the original
+    double shiftedCenter[3] = { 0.2, 0, 0 };
+    scene.CreateSphere(0.5, 0, 360, 0, 180, 32, 32, shiftedCenter);
+    const unsigned int shifted = scene.GetNumberOfSurfaces() - 1;
+    double origCenter[3] = { 0, 0, 0 };
+    scene.CreateSphere(0.5, 0, 360, 0, 180, 32, 32, origCenter);
+    const unsigned int fixedSphere = scene.GetNumberOfSurfaces() - 1;
+    CICPParameters icp;
+    icp.SourceID = shifted;
+    icp.TargetID = fixedSphere;
+    icp.ApplyTransformTo = CICPParameters::eSourceCopy;
+    check(scene.DoICPAlignment(icp), "ICP runs");
+    double aligned[6];
+    scene.GetPolyData(scene.GetNumberOfSurfaces() - 1)->GetBounds(aligned);
+    const double alignedCenter[3] = { (aligned[0] + aligned[1]) / 2, (aligned[2] + aligned[3]) / 2, (aligned[4] + aligned[5]) / 2 };
+    check(near(alignedCenter, origCenter, 0.02), "ICP moves the shifted sphere onto the original");
 
     // --- Saving with the object transform -----------------------------------
     const std::string savedFile = dir + "/test_saved.vtp";

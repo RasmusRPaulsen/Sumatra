@@ -59,6 +59,10 @@ private slots:
     void closeHoles();
     void normalsFromCamera();
     void mergeAllSets();
+    void compareObjects();
+    void icpAlignment();
+    void findClosestPoints();
+    void mergePoints();
 
 protected:
     void dropEvent(QDropEvent* event);
@@ -117,6 +121,10 @@ private:
     QAction* closeHolesAct;
     QAction* normalsFromCameraAct;
     QAction* mergeAllSetsAct;
+    QAction* compareAct;
+    QAction* icpAct;
+    QAction* findClosestPointsAct;
+    QAction* mergePointsAct;
 
     QTimer* mRotateTimer = nullptr;
 };

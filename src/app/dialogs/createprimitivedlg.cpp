@@ -28,6 +28,8 @@ int CreatePrimitiveDlg::getPrimitiveType()
         return 1;
     else if (ui->cylinderBtn->isChecked())
         return 2;
+    else if (ui->trapezoidBtn->isChecked())
+        return 3;
     return 0; // Sphere as default
 }
 
@@ -67,4 +69,14 @@ void CreatePrimitiveDlg::getCylinderParameters(double& r, double& h, int& res, b
     center[0] = ui->centerXSpn->value();
     center[1] = ui->centerYSpn->value();
     center[2] = ui->centerZSpn->value();
+}
+
+void CreatePrimitiveDlg::getTrapezoidParameters(double* size, double& alpha, double& beta, bool& capped)
+{
+    size[0] = ui->trapXSpn->value();
+    size[1] = ui->trapYSpn->value();
+    size[2] = ui->trapZSpn->value();
+    alpha = ui->trapAlphaSpn->value();
+    beta = ui->trapBetaSpn->value();
+    capped = ui->trapCappedChk->isChecked();
 }

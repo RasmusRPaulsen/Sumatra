@@ -21,6 +21,9 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
   - Manipulate: flip, save and load the cut plane.
   - Process: mirror object, close holes, normals from the camera, and merge all
     objects into one point cloud.
+  - Process: compare (distance from one object to another), ICP alignment,
+    find closest points, and merge the points of two objects.
+  - Create: trapezoid.
 - Keyboard shortcuts for open, save, undo and exit.
 - `--help` and `--version` command line options.
 - Version information in the Windows file properties of `Sumatra.exe`.

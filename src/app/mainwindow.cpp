@@ -9,6 +9,7 @@
 #include <qinputdialog.h>
 #include <qstringlist.h>
 #include <QTimer>
+#include <QApplication>
 
 #include <vtkRenderer.h>
 #include <vtkVersion.h>
@@ -26,6 +27,8 @@
 #include "connectivitydlg.h"
 #include "SumatraSettings.h"
 #include "createprimitivedlg.h"
+#include "processdlgs.h"
+#include "Process3DData.h"
 #include "SumatraVersion.h"
 
 MainWindow::MainWindow(QWidget *parent) :
@@ -248,6 +251,15 @@ void MainWindow::createPrimitive()
             dlg.getCubeParameters(size, center);
 
             ui->sceneWidget->get3DScene()->CreateCube(size[0], size[1], size[2], center);
+        }
+        else if (primitiveType == 3)
+        {
+            double size[3];
+            double alpha = 90;
+            double beta = 90;
+            bool capped = true;
+            dlg.getTrapezoidParameters(size, alpha, beta, capped);
+            ui->sceneWidget->get3DScene()->CreateTrapezoid(size[0], size[1], size[2], alpha, beta, capped);
         }
         else if (primitiveType == 2)
         {
@@ -652,6 +664,22 @@ void MainWindow::createActions()
     normalsFromCameraAct->setStatusTip(tr("Set the normals of an object to point towards the camera"));
     connect(normalsFromCameraAct, &QAction::triggered, this, &MainWindow::normalsFromCamera);
 
+    compareAct = new QAction(tr("Co&mpare..."), this);
+    compareAct->setStatusTip(tr("Distance from one object to another, shown as scalars"));
+    connect(compareAct, &QAction::triggered, this, &MainWindow::compareObjects);
+
+    icpAct = new QAction(tr("&ICP alignment..."), this);
+    icpAct->setStatusTip(tr("Align one object to another with the iterative closest point algorithm"));
+    connect(icpAct, &QAction::triggered, this, &MainWindow::icpAlignment);
+
+    findClosestPointsAct = new QAction(tr("Find c&losest points..."), this);
+    findClosestPointsAct->setStatusTip(tr("Keep the points of an object that are closest to another object"));
+    connect(findClosestPointsAct, &QAction::triggered, this, &MainWindow::findClosestPoints);
+
+    mergePointsAct = new QAction(tr("Merge poi&nts..."), this);
+    mergePointsAct->setStatusTip(tr("Combine the points of two objects into a new point cloud"));
+    connect(mergePointsAct, &QAction::triggered, this, &MainWindow::mergePoints);
+
     mergeAllSetsAct = new QAction(tr("Merge all into &point cloud"), this);
     mergeAllSetsAct->setStatusTip(tr("Merge the points of all objects into one point cloud"));
     connect(mergeAllSetsAct, &QAction::triggered, this, &MainWindow::mergeAllSets);
@@ -719,6 +747,11 @@ void MainWindow::createMenus()
     menu->addSeparator();
     menu->addAction(visualizeFeatureEdgesAct);
     menu->addAction(computeConnectivityAct);
+    menu->addSeparator();
+    menu->addAction(compareAct);
+    menu->addAction(icpAct);
+    menu->addAction(findClosestPointsAct);
+    menu->addAction(mergePointsAct);
     menu->addAction(mergeAllSetsAct);
 
     menu = menuBar()->addMenu(tr("&Help"));
@@ -755,6 +788,13 @@ void MainWindow::updateEnabledActions()
     closeHolesAct->setEnabled(anyObjects);
     normalsFromCameraAct->setEnabled(anyObjects);
     mergeAllSetsAct->setEnabled(anyObjects);
+
+    // Operations on two objects
+    const bool twoObjects = ui->sceneWidget->get3DScene()->GetNumberOfSurfaces() > 1;
+    compareAct->setEnabled(twoObjects);
+    icpAct->setEnabled(twoObjects);
+    findClosestPointsAct->setEnabled(twoObjects);
+    mergePointsAct->setEnabled(twoObjects);
 
     // Plane operations need an active cut plane
     const bool planeActive = ui->sceneWidget->GetWidgetManipulateObject() != -1;
@@ -944,5 +984,67 @@ void MainWindow::normalsFromCamera()
 void MainWindow::mergeAllSets()
 {
     ui->sceneWidget->get3DScene()->MergeAllSets();
+    forceRendering();
+}
+
+void MainWindow::compareObjects()
+{
+    C3DScene* scene = ui->sceneWidget->get3DScene();
+    CompareDlg dlg(scene, this);
+    if (!dlg.exec())
+        return;
+
+    if (scene->DoCompare(dlg.sourceId(), dlg.targetId(), dlg.signedDistance(), dlg.replaceSource(), dlg.excludeEdgePoints()))
+    {
+        scene->SetScalarBarVisible(true);
+        updateStatusBarMessage(tr("Distances are shown as scalars on the result"));
+    }
+    if (mObjectPropsDlg)
+        mObjectPropsDlg->FullUpdate();
+    forceRendering();
+}
+
+void MainWindow::icpAlignment()
+{
+    C3DScene* scene = ui->sceneWidget->get3DScene();
+    ICPDlg dlg(scene, this);
+    if (!dlg.exec())
+        return;
+
+    CICPParameters parms;
+    dlg.getParameters(parms);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const bool ok = scene->DoICPAlignment(parms);
+    QApplication::restoreOverrideCursor();
+    if (ok && parms.CalculateRegErrors)
+        scene->SetScalarBarVisible(true);
+    if (mObjectPropsDlg)
+        mObjectPropsDlg->FullUpdate();
+    forceRendering();
+}
+
+void MainWindow::findClosestPoints()
+{
+    C3DScene* scene = ui->sceneWidget->get3DScene();
+    FindClosestPointsDlg dlg(scene, this);
+    if (!dlg.exec())
+        return;
+
+    scene->FindClosestPoints(dlg.sourceId(), dlg.targetId(), dlg.replaceSource(), dlg.maximumDistance());
+    if (mObjectPropsDlg)
+        mObjectPropsDlg->FullUpdate();
+    forceRendering();
+}
+
+void MainWindow::mergePoints()
+{
+    C3DScene* scene = ui->sceneWidget->get3DScene();
+    MergePointsDlg dlg(scene, this);
+    if (!dlg.exec())
+        return;
+
+    scene->DoMerge(dlg.sourceId(), dlg.targetId());
+    if (mObjectPropsDlg)
+        mObjectPropsDlg->FullUpdate();
     forceRendering();
 }

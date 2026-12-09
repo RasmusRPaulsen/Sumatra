@@ -17,7 +17,7 @@ public:
 
     void setPickedPointPosition(double* p);
 
-    //! 0: Sphere, 1: cube
+    //! 0: sphere, 1: cube, 2: cylinder, 3: trapezoid
     int getPrimitiveType();
 
 	void getSphereParameters(double &r, double &phiStart, double &phiEnd, double &thetaStart, double &thetaEnd,
@@ -26,6 +26,9 @@ public:
     void getCubeParameters(double *size, double* center);
 
     void getCylinderParameters(double& r, double& h, int& res, bool& capped, double* center);
+
+    //! Angles alpha and beta in degrees
+    void getTrapezoidParameters(double* size, double& alpha, double& beta, bool& capped);
 
 private:
     Ui::CreatePrimitiveDlg *ui;

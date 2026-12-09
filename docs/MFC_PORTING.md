@@ -1,0 +1,107 @@
+# Porting the MFC features to the Qt version
+
+The table lists every feature of the original MFC Sumatra (its menus and dialogs)
+and its state in the Qt version. Use it to choose what to port, and in which order.
+
+**How to use it:** fill in the **Priority** column (for example `1` = must have,
+`2` = nice to have, `3` = later, `-` = drop), then ask Claude to port the
+features with priority 1.
+
+## Status
+
+| Status            | Meaning                                                                            |
+|-------------------|------------------------------------------------------------------------------------|
+| **Done**          | In the Qt version (menu and dialog).                                               |
+| **Logic only**    | The computation is already ported (`C3DScene`); only the menu and dialog are missing. |
+| **Stub**          | `C3DScene` has the function but it does nothing. It needs code that was never ported. |
+| **Missing**       | Neither the computation nor the user interface is in the Qt version.               |
+
+Effort: **S** = menu entry or simple input box, **M** = new dialog,
+**L** = new computation or significant work.
+
+## File
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| Open file                   | Done       |        |          | Also drag and drop, and files on the command line |
+| Save file                   | Done       |        |          | |
+| Export scene                | Done       |        |          | OBJ, RIB, VRML, VTP |
+| Save screenshot             | Done       | S      |  1        | PNG, JPEG, BMP, TIFF |
+| Close all                   | Done       | S      |   1       | |
+| Exit                        | Done       | S      |    1      | |
+| Load plane / Save plane     | Done       | S      |     1     | Under Manipulate; only while cutting with a plane |
+
+## Edit (MFC)
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| Undo                        | Done       |        |          | "Undo cut" in Manipulate (also Ctrl+Z) |
+| Cut / Copy / Paste          | Missing    | -      |      -    | Empty MFC template entries; suggest drop |
+| Create cylinder, cube, sphere | Done     |        |          | Create > Create primitive |
+| Create trapezoid            | Done       | S      |       1   | In the Create primitive dialog; created at the origin |
+| Subdivide, decimate, smooth | Done       |        |          | In the Process menu |
+| Surface reconstruction: FastRBF | Missing | L     |        -  | Used the commercial FastRBF library; suggest drop |
+
+## View
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| Scalar bar                  | Done       |        |          | |
+| Axes                        | Done       |        |          | |
+| Toolbar / Status bar toggles | Missing   | S      |    2      | The Qt version has a status bar but no toolbar |
+| Surface values              | Missing    | M      |     2     | Window with the scalar value(s) of the picked point |
+| Rotate camera               | Done       | S      |      1    | Continuous rotation |
+| Camera: front, back, left, right, top, bottom, isometric | Done    | S | 2 | Same directions as MFC |
+| Camera: save / load (.suc)  | Done       | S      |      3    | Same file format as MFC, so old camera files work |
+| Animate modes               | Logic only | M      |      3    | `C3DScene::Animate`; dialog: amplitude, steps per cycle, behaviour, create movie, hide other surfaces |
+
+## Options
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| Object properties           | Done       |        |          | |
+| Background colour           | Done       |        |          | |
+| Actor trackball mode        | Done       | S      |     1     | "Move objects with mouse"; synchronised with keys A/C |
+| Gradient background         | Done       | S      |     2     | |
+| Scalar bar colour map (7 maps) | Done    | S      |     2     | Rainbow, blue-skin, grey-blue, inverse rainbow, dark grey-golden, hot, bone; default from `ColorBar` in the settings file |
+
+## Manipulate
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| Cut plane                   | Done       |        |          | Space cuts, M mirrors |
+| Flip plane                  | Done       | S      |    3      | |
+| Marker sphere               | Done       |        |          | "Annotate with sphere" |
+| Marker value                | Done       |        |          | |
+
+## Process
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| Normals: calculate          | Done       |        |          | |
+| Normals: visualise          | Done       |        |          | MFC dialog had options (e.g. flipped normals); Qt uses defaults |
+| Normals: create from camera | Done       | S      |   3       | |
+| Normals: PCA normals        | Stub       | L      |    3      | For point clouds; needs porting of the PCA normal code |
+| Compare (surface distance)  | Done       | M      |     1     | Options: signed, exclude edge points, replace source |
+| ICP (align two surfaces)    | Done       | M      |      1    | `DoICPAlignment` |
+| Flip object                 | Done       | S      |      2    | Mirror in x; named "Mirror object" |
+| Scalars: threshold          | Logic only | M      |     2     | |
+| Scalars: filtering          | Logic only | M      |     2     | Sphere radius |
+| Calculate feature edges     | Done       |        |          | |
+| Connectivity                | Done       |        |          | |
+| Close holes                 | Done       | S      |     1     | |
+| Find closest points         | Done       | M      |     1     | |
+| Merge points (two objects)  | Done       | M      |    1      | `DoMerge` |
+| Projecting: surface on surface | Logic only | M   |    3      | Options: signed, create displacement |
+| Surface reconstruction: MRF | Stub       | L      |    -      | Needs porting of the MRF reconstruction code |
+| Random point resampling     | Logic only | M      |    2      | |
+| Point cloud subsampling     | Logic only | M      |    2      | |
+| Merge all sets              | Done       | S      |    3      | Merges all objects into one point cloud |
+| Remesh (GEL)                | Logic only | M      |    2      | Target edge length, or lengths from scalars; tested in `tests/test_scene.cpp` |
+
+## Help
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| About                       | Done       |        |          | Version, build, Qt and VTK versions |
+| Help                        | Missing    | S–M    |    4      | Could link to a user guide in `docs/` or on GitHub |
