@@ -43,6 +43,10 @@ target_link_libraries(sumatra_geometry
         VTK::IOCore VTK::IOGeometry VTK::IOImage VTK::IOImport VTK::IOLegacy
         VTK::IOPLY VTK::IOXML VTK::IOXMLParser
         VTK::RenderingCore
+        # The VTK auto-initialisation compiled into this library refers to these
+        # rendering implementations, so they must come after it on the link line
+        # (GCC drops shared libraries nothing before them uses)
+        VTK::RenderingContextOpenGL2 VTK::RenderingOpenGL2
         GEL::GEL)
 
 sumatra_target_defaults(sumatra_geometry)
