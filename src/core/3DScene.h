@@ -311,6 +311,15 @@ class C3DScene
 		//! Rotate camera
 		void RotateCamera();
 
+		//! Look at the scene from the given direction (camera at focal point + direction) and fit the scene in view
+		void SetCameraView(double dx, double dy, double dz, double upx, double upy, double upz);
+
+		//! Save the camera (position, focal point, view angle, view up, clipping range) as a Sumatra camera file (.suc)
+		bool SaveCamera(const std::string& fname) const;
+
+		//! Load a camera saved with SaveCamera
+		bool LoadCamera(const std::string& fname);
+
 		//! Pick a point and return description
 		std::string PickPointAndGetText(double x, double y);
 

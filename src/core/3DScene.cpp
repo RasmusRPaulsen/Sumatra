@@ -1,4 +1,5 @@
 #include "3DScene.h"
+#include <fstream>
 #include <iostream>
 
 //#include "CompatibilityFunctions.h"
@@ -2889,6 +2890,62 @@ void C3DScene::RotateCamera()
 	m_Renderer->GetActiveCamera()->Azimuth(1);
 }
 
+void C3DScene::SetCameraView(double dx, double dy, double dz, double upx, double upy, double upz)
+{
+	vtkCamera* cam = m_Renderer->GetActiveCamera();
+	cam->SetFocalPoint(0, 0, 0);
+	cam->SetPosition(dx, dy, dz);
+	cam->SetViewUp(upx, upy, upz);
+	m_Renderer->ResetCamera();
+}
+
+bool C3DScene::SaveCamera(const std::string& fname) const
+{
+	vtkCamera* cam = m_Renderer->GetActiveCamera();
+	double pos[3], focal[3], up[3], clip[2];
+	cam->GetPosition(pos);
+	cam->GetFocalPoint(focal);
+	cam->GetViewUp(up);
+	cam->GetClippingRange(clip);
+
+	// Same format as the original Sumatra camera files
+	std::ofstream ost(fname.c_str());
+	if (!ost)
+		return false;
+	ost.precision(17);
+	ost << pos[0] << " " << pos[1] << " " << pos[2] << "\n";
+	ost << focal[0] << " " << focal[1] << " " << focal[2] << "\n";
+	ost << cam->GetViewAngle() << "\n";
+	ost << up[0] << " " << up[1] << " " << up[2] << "\n";
+	ost << clip[0] << " " << clip[1] << "\n";
+	return static_cast<bool>(ost);
+}
+
+bool C3DScene::LoadCamera(const std::string& fname)
+{
+	std::ifstream ist(fname.c_str());
+	if (!ist)
+	{
+		ReportWarning("Could not open camera file " + fname);
+		return false;
+	}
+	double pos[3], focal[3], angle, up[3], clip[2];
+	ist >> pos[0] >> pos[1] >> pos[2] >> focal[0] >> focal[1] >> focal[2] >> angle
+		>> up[0] >> up[1] >> up[2] >> clip[0] >> clip[1];
+	if (ist.fail())
+	{
+		ReportWarning("Not a valid Sumatra camera file: " + fname);
+		return false;
+	}
+	vtkCamera* cam = m_Renderer->GetActiveCamera();
+	cam->SetPosition(pos);
+	cam->SetFocalPoint(focal);
+	cam->SetViewAngle(angle);
+	cam->SetViewUp(up);
+	cam->SetClippingRange(clip);
+	return true;
+}
+
 void C3DScene::Animate( unsigned int SourceID, unsigned int DisplacementID, unsigned int &TargetID, double t )
 {
 	if (SourceID >= m_Surfaces.size())
@@ -3557,6 +3614,12 @@ double C3DScene::GetSphereWidgetRadius() const
 
 void C3DScene::MergeAllSets()
 {
+	if (m_Surfaces.empty())
+	{
+		ReportWarning("No objects to merge");
+		return;
+	}
+
 	vtkPoints *pts = vtkPoints::New();
 	vtkCellArray *verts = vtkCellArray::New();
 	vtkPolyData *pd = vtkPolyData::New();

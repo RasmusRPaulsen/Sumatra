@@ -10,6 +10,18 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 
 ### Added
 - Help > About dialog showing the version, exact build, and the Qt and VTK versions.
+- Features from the original (MFC) Sumatra:
+  - File: save screenshot (PNG, JPEG, BMP, TIFF), close all, exit.
+  - View: camera views (front, back, left, right, top, bottom, isometric),
+    saving and loading the camera (`.suc` files, compatible with the original Sumatra),
+    and continuous camera rotation.
+  - Options: move objects with the mouse (also keys A and C), gradient background,
+    and seven colour maps for scalars. The default colour map comes from
+    `ColorBar` in `SumatraSettings.json`.
+  - Manipulate: flip, save and load the cut plane.
+  - Process: mirror object, close holes, normals from the camera, and merge all
+    objects into one point cloud.
+- Keyboard shortcuts for open, save, undo and exit.
 - `--help` and `--version` command line options.
 - Version information in the Windows file properties of `Sumatra.exe`.
 - This changelog and a documented release process.

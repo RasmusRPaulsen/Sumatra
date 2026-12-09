@@ -6,13 +6,16 @@
 #include "3DScene.h"
 #include "SumatraSettings.h"
 
+#include <vtkCamera.h>
 #include <vtkCellArray.h>
 #include <vtkNew.h>
 #include <vtkPointData.h>
 #include <vtkPolyData.h>
+#include <vtkRenderer.h>
 #include <vtkSphereSource.h>
 #include <vtkXMLPolyDataWriter.h>
 
+#include <cmath>
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -35,14 +38,21 @@ vtkIdType polygons(C3DScene& scene, unsigned int id)
     return pd ? pd->GetNumberOfPolys() : -1;
 }
 
-std::string writeTestSphere(const std::string& dir)
+bool near(const double* a, const double* b, double tol = 1e-6)
+{
+    return std::abs(a[0] - b[0]) < tol && std::abs(a[1] - b[1]) < tol && std::abs(a[2] - b[2]) < tol;
+}
+
+//! Unit sphere; endPhi < 180 gives an open sphere (with a hole)
+std::string writeTestSphere(const std::string& dir, const std::string& name = "test_sphere", double endPhi = 180)
 {
     vtkNew<vtkSphereSource> sphere;
     sphere->SetThetaResolution(32);
     sphere->SetPhiResolution(32);
+    sphere->SetEndPhi(endPhi);
     sphere->Update();
 
-    const std::string fileName = dir + "/test_sphere.vtp";
+    const std::string fileName = dir + "/" + name + ".vtp";
     vtkNew<vtkXMLPolyDataWriter> writer;
     writer->SetInputData(sphere->GetOutput());
     writer->SetFileName(fileName.c_str());
@@ -67,6 +77,11 @@ int main()
     scene.VisualiseNormals(99, false);
     check(messages.size() == 1 && messages.back() == "Selected object not valid!",
         "invalid object id is reported to the message handler");
+
+    messages.clear();
+    scene.MergeAllSets();
+    check(messages.size() == 1 && scene.GetNumberOfSurfaces() == 0, "merging an empty scene is reported, not a crash");
+    messages.clear();
 
     // --- Reading -------------------------------------------------------------
     check(scene.ReadFile(sphereFile), "read sphere .vtp");
@@ -122,6 +137,52 @@ int main()
     scene.DoRemesh(0, false, false, averageEdge);
     const unsigned int remeshed = scene.GetNumberOfSurfaces() - 1;
     check(messages.empty() && polygons(scene, remeshed) > 0, "GEL remeshing produces a mesh");
+
+    // --- Camera -------------------------------------------------------------
+    vtkCamera* camera = scene.GetRenderer()->GetActiveCamera();
+    scene.SetCameraView(0, 1, 0, 0, 0, 1); // top
+    double direction[3];
+    camera->GetDirectionOfProjection(direction);
+    const double down[3] = { 0, -1, 0 };
+    check(near(direction, down), "top view looks down the y-axis");
+
+    const std::string cameraFile = dir + "/test_camera.suc";
+    check(scene.SaveCamera(cameraFile), "save camera");
+    double savedPosition[3];
+    camera->GetPosition(savedPosition);
+    scene.SetCameraView(1, 1, 1, 0, 1, 0); // isometric
+    check(scene.LoadCamera(cameraFile), "load camera");
+    double loadedPosition[3];
+    camera->GetPosition(loadedPosition);
+    check(near(savedPosition, loadedPosition), "loaded camera is at the saved position");
+
+    messages.clear();
+    check(!scene.LoadCamera(dir + "/does_not_exist.suc") && messages.size() == 1,
+        "loading a missing camera file is reported");
+
+    // --- Mirror, close holes, merge -----------------------------------------
+    const int beforeMirror = scene.GetNumberOfSurfaces();
+    scene.FlipObject(0, false);
+    const unsigned int mirrored = scene.GetNumberOfSurfaces() - 1;
+    double p0[3], m0[3];
+    scene.GetPolyData(0)->GetPoint(5, p0);
+    scene.GetPolyData(mirrored)->GetPoint(5, m0);
+    const double expectedMirror[3] = { -p0[0], p0[1], p0[2] };
+    check(scene.GetNumberOfSurfaces() == beforeMirror + 1 && near(m0, expectedMirror),
+        "mirror object negates x");
+
+    check(scene.ReadFile(writeTestSphere(dir, "test_hemisphere", 90)), "read open hemisphere");
+    const unsigned int hemisphere = scene.GetNumberOfSurfaces() - 1;
+    scene.CloseHoles(hemisphere, false);
+    const unsigned int closed = scene.GetNumberOfSurfaces() - 1;
+    check(polygons(scene, closed) > polygons(scene, hemisphere), "close holes adds triangles to an open surface");
+
+    vtkIdType allPoints = 0;
+    for (int i = 0; i < scene.GetNumberOfSurfaces(); i++)
+        allPoints += scene.GetPolyData(i)->GetNumberOfPoints();
+    scene.MergeAllSets();
+    const unsigned int merged = scene.GetNumberOfSurfaces() - 1;
+    check(scene.GetPolyData(merged)->GetNumberOfPoints() == allPoints, "merge all sets keeps every point");
 
     // --- Saving with the object transform -----------------------------------
     const std::string savedFile = dir + "/test_saved.vtp";

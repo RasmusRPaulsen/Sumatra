@@ -550,6 +550,112 @@ void MainWindow::createActions()
     createPrimitiveAct->setStatusTip(tr("Create geometric primitive"));
     connect(createPrimitiveAct, &QAction::triggered, this, &MainWindow::createPrimitive);
 
+    openAct->setShortcut(QKeySequence::Open);
+    saveFileAct->setShortcut(QKeySequence::Save);
+    undoManipulateAct->setShortcut(QKeySequence::Undo);
+
+    closeAllAct = new QAction(tr("&Close all"), this);
+    closeAllAct->setStatusTip(tr("Remove all objects from the scene"));
+    connect(closeAllAct, &QAction::triggered, this, &MainWindow::closeAll);
+
+    saveScreenshotAct = new QAction(tr("Save Screens&hot..."), this);
+    saveScreenshotAct->setStatusTip(tr("Save the current view as an image"));
+    connect(saveScreenshotAct, &QAction::triggered, this, &MainWindow::saveScreenshot);
+
+    exitAct = new QAction(tr("E&xit"), this);
+    exitAct->setShortcut(QKeySequence::Quit);
+    connect(exitAct, &QAction::triggered, this, &QWidget::close);
+
+    // Camera directions as in the original Sumatra: {direction, view up}
+    struct CameraView { const char* name; double d[3]; double up[3]; };
+    static const CameraView views[] = {
+        { QT_TR_NOOP("&Front"),     { 0, 0, 1 },  { 0, 1, 0 } },
+        { QT_TR_NOOP("&Back"),      { 0, 0, -1 }, { 0, 1, 0 } },
+        { QT_TR_NOOP("&Left"),      { -1, 0, 0 }, { 0, 1, 0 } },
+        { QT_TR_NOOP("&Right"),     { 1, 0, 0 },  { 0, 1, 0 } },
+        { QT_TR_NOOP("&Top"),       { 0, 1, 0 },  { 0, 0, 1 } },
+        { QT_TR_NOOP("B&ottom"),    { 0, -1, 0 }, { 0, 0, 1 } },
+        { QT_TR_NOOP("&Isometric"), { 1, 1, 1 },  { 0, 1, 0 } } };
+    for (const CameraView& v : views)
+    {
+        QAction* act = new QAction(tr(v.name), this);
+        connect(act, &QAction::triggered, this, [this, v]() {
+            ui->sceneWidget->get3DScene()->SetCameraView(v.d[0], v.d[1], v.d[2], v.up[0], v.up[1], v.up[2]);
+            forceRendering();
+        });
+        cameraViewActs.append(act);
+    }
+
+    saveCameraAct = new QAction(tr("&Save camera..."), this);
+    saveCameraAct->setStatusTip(tr("Save the camera position to a file"));
+    connect(saveCameraAct, &QAction::triggered, this, &MainWindow::saveCamera);
+
+    loadCameraAct = new QAction(tr("Lo&ad camera..."), this);
+    loadCameraAct->setStatusTip(tr("Load a saved camera position"));
+    connect(loadCameraAct, &QAction::triggered, this, &MainWindow::loadCamera);
+
+    rotateCameraAct = new QAction(tr("&Rotate camera"), this);
+    rotateCameraAct->setCheckable(true);
+    rotateCameraAct->setStatusTip(tr("Rotate the camera continuously around the scene"));
+    connect(rotateCameraAct, &QAction::toggled, this, &MainWindow::setRotateCamera);
+
+    gradientBackgroundAct = new QAction(tr("&Gradient background"), this);
+    gradientBackgroundAct->setCheckable(true);
+    gradientBackgroundAct->setChecked(ui->sceneWidget->get3DScene()->GetGradientBackground());
+    connect(gradientBackgroundAct, &QAction::toggled, this, [this](bool on) {
+        ui->sceneWidget->get3DScene()->SetGradientBackground(on);
+        forceRendering();
+    });
+
+    actorInteractionAct = new QAction(tr("&Move objects with mouse"), this);
+    actorInteractionAct->setCheckable(true);
+    actorInteractionAct->setStatusTip(tr("The mouse moves the objects instead of the camera (keys A and C)"));
+    connect(actorInteractionAct, &QAction::toggled, ui->sceneWidget, &SceneWidget::SetActorInteraction);
+    connect(ui->sceneWidget, &SceneWidget::actorInteractionChanged, actorInteractionAct, &QAction::setChecked);
+
+    // Colour maps in the order of C3DScene::SetScalarLookupTableNum
+    static const char* colourMaps[] = { QT_TR_NOOP("Rainbow"), QT_TR_NOOP("Blue-skin"), QT_TR_NOOP("Grey-blue"),
+        QT_TR_NOOP("Inverse rainbow"), QT_TR_NOOP("Dark grey-golden"), QT_TR_NOOP("Hot"), QT_TR_NOOP("Bone") };
+    colourMapGroup = new QActionGroup(this);
+    for (int i = 0; i < 7; i++)
+    {
+        QAction* act = colourMapGroup->addAction(tr(colourMaps[i]));
+        act->setCheckable(true);
+        act->setData(i);
+    }
+    connect(colourMapGroup, &QActionGroup::triggered, this, [this](QAction* act) { setColourMap(act->data().toInt()); });
+
+    flipPlaneAct = new QAction(tr("&Flip plane"), this);
+    flipPlaneAct->setStatusTip(tr("Flip the cut plane, so the other side is removed"));
+    connect(flipPlaneAct, &QAction::triggered, this, [this]() {
+        ui->sceneWidget->get3DScene()->FlipPlane();
+        forceRendering();
+    });
+
+    savePlaneAct = new QAction(tr("Save p&lane..."), this);
+    savePlaneAct->setStatusTip(tr("Save the cut plane to a file"));
+    connect(savePlaneAct, &QAction::triggered, this, &MainWindow::savePlane);
+
+    loadPlaneAct = new QAction(tr("Load pl&ane..."), this);
+    loadPlaneAct->setStatusTip(tr("Load a saved cut plane"));
+    connect(loadPlaneAct, &QAction::triggered, this, &MainWindow::loadPlane);
+
+    mirrorObjectAct = new QAction(tr("&Mirror object"), this);
+    mirrorObjectAct->setStatusTip(tr("Create a mirrored copy of an object (in the x-direction)"));
+    connect(mirrorObjectAct, &QAction::triggered, this, &MainWindow::mirrorObject);
+
+    closeHolesAct = new QAction(tr("Close &holes"), this);
+    closeHolesAct->setStatusTip(tr("Create a copy of an object with its holes closed"));
+    connect(closeHolesAct, &QAction::triggered, this, &MainWindow::closeHoles);
+
+    normalsFromCameraAct = new QAction(tr("Normals from c&amera"), this);
+    normalsFromCameraAct->setStatusTip(tr("Set the normals of an object to point towards the camera"));
+    connect(normalsFromCameraAct, &QAction::triggered, this, &MainWindow::normalsFromCamera);
+
+    mergeAllSetsAct = new QAction(tr("Merge all into &point cloud"), this);
+    mergeAllSetsAct->setStatusTip(tr("Merge the points of all objects into one point cloud"));
+    connect(mergeAllSetsAct, &QAction::triggered, this, &MainWindow::mergeAllSets);
+
     aboutAct = new QAction(tr("&About Sumatra"), this);
     aboutAct->setStatusTip(tr("Show version and license information"));
     connect(aboutAct, &QAction::triggered, this, &MainWindow::showAbout);
@@ -557,39 +663,72 @@ void MainWindow::createActions()
 
 void MainWindow::createMenus()
 {
-    fileMenu = menuBar()->addMenu(tr("&File"));
-    fileMenu->addAction(openAct);
-    fileMenu->addAction(saveFileAct);
-    fileMenu->addAction(exportSceneAct);
+    QMenu* menu = menuBar()->addMenu(tr("&File"));
+    menu->addAction(openAct);
+    menu->addAction(saveFileAct);
+    menu->addAction(exportSceneAct);
+    menu->addAction(saveScreenshotAct);
+    menu->addSeparator();
+    menu->addAction(closeAllAct);
+    menu->addSeparator();
+    menu->addAction(exitAct);
 
-    fileMenu = menuBar()->addMenu(tr("&View"));
-    fileMenu->addAction(showAxesAct);
-    fileMenu->addAction(showScalarBarAct);
+    menu = menuBar()->addMenu(tr("&View"));
+    menu->addAction(showAxesAct);
+    menu->addAction(showScalarBarAct);
+    menu->addSeparator();
+    QMenu* cameraMenu = menu->addMenu(tr("&Camera"));
+    cameraMenu->addActions(cameraViewActs);
+    cameraMenu->addSeparator();
+    cameraMenu->addAction(saveCameraAct);
+    cameraMenu->addAction(loadCameraAct);
+    menu->addAction(rotateCameraAct);
 
-    fileMenu = menuBar()->addMenu(tr("&Create"));
-    fileMenu->addAction(createPrimitiveAct);
+    menu = menuBar()->addMenu(tr("&Create"));
+    menu->addAction(createPrimitiveAct);
 
-    fileMenu = menuBar()->addMenu(tr("&Options"));
-    fileMenu->addAction(optionsObjectPropAct);
-    fileMenu->addAction(ChooseBackgroundColorAct);
+    menu = menuBar()->addMenu(tr("&Options"));
+    menu->addAction(optionsObjectPropAct);
+    menu->addAction(actorInteractionAct);
+    menu->addSeparator();
+    menu->addAction(ChooseBackgroundColorAct);
+    menu->addAction(gradientBackgroundAct);
+    QMenu* colourMenu = menu->addMenu(tr("Colour &map"));
+    colourMenu->addActions(colourMapGroup->actions());
 
-    fileMenu = menuBar()->addMenu(tr("&Manipulate"));
-    fileMenu->addAction(CutWithPlaneAct);
-    fileMenu->addAction(undoManipulateAct);
-    fileMenu->addAction(annotateWithSphereAct);
-    fileMenu->addAction(setMarkerSphereValueAct);
+    menu = menuBar()->addMenu(tr("&Manipulate"));
+    menu->addAction(CutWithPlaneAct);
+    menu->addAction(flipPlaneAct);
+    menu->addAction(savePlaneAct);
+    menu->addAction(loadPlaneAct);
+    menu->addAction(undoManipulateAct);
+    menu->addSeparator();
+    menu->addAction(annotateWithSphereAct);
+    menu->addAction(setMarkerSphereValueAct);
 
-    fileMenu = menuBar()->addMenu(tr("&Process"));
-    fileMenu->addAction(ProcessComputeNormalsAct);
-    fileMenu->addAction(visualizeNormalsAct);
-    fileMenu->addAction(visualizeFeatureEdgesAct);
-    fileMenu->addAction(computeConnectivityAct);
-    fileMenu->addAction(ProcessDecimateAct);
-    fileMenu->addAction(ProcessSubdivideAct);
-    fileMenu->addAction(ProcessSmoothAct);
+    menu = menuBar()->addMenu(tr("&Process"));
+    menu->addAction(ProcessComputeNormalsAct);
+    menu->addAction(visualizeNormalsAct);
+    menu->addAction(normalsFromCameraAct);
+    menu->addSeparator();
+    menu->addAction(ProcessDecimateAct);
+    menu->addAction(ProcessSubdivideAct);
+    menu->addAction(ProcessSmoothAct);
+    menu->addAction(closeHolesAct);
+    menu->addAction(mirrorObjectAct);
+    menu->addSeparator();
+    menu->addAction(visualizeFeatureEdgesAct);
+    menu->addAction(computeConnectivityAct);
+    menu->addAction(mergeAllSetsAct);
 
-    fileMenu = menuBar()->addMenu(tr("&Help"));
-    fileMenu->addAction(aboutAct);
+    menu = menuBar()->addMenu(tr("&Help"));
+    menu->addAction(aboutAct);
+
+    // Colour map from the settings file
+    int colourMap = mSettings->mColorbarType;
+    if (colourMap < 0 || colourMap >= colourMapGroup->actions().size())
+        colourMap = 0;
+    setColourMap(colourMap);
 
     updateEnabledActions();
 }
@@ -611,6 +750,17 @@ void MainWindow::updateEnabledActions()
     setMarkerSphereValueAct->setEnabled(anyObjects);
     optionsObjectPropAct->setEnabled(anyObjects);
     showScalarBarAct->setChecked(ui->sceneWidget->get3DScene()->GetScalarBarVisible());
+    closeAllAct->setEnabled(anyObjects);
+    mirrorObjectAct->setEnabled(anyObjects);
+    closeHolesAct->setEnabled(anyObjects);
+    normalsFromCameraAct->setEnabled(anyObjects);
+    mergeAllSetsAct->setEnabled(anyObjects);
+
+    // Plane operations need an active cut plane
+    const bool planeActive = ui->sceneWidget->GetWidgetManipulateObject() != -1;
+    flipPlaneAct->setEnabled(planeActive);
+    savePlaneAct->setEnabled(planeActive);
+    loadPlaneAct->setEnabled(planeActive);
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent* event)
@@ -654,4 +804,145 @@ void MainWindow::showAbout()
              QString::fromLatin1(vtkVersion::GetVTKVersion()),
              QString::fromLatin1(v::homepage));
     QMessageBox::about(this, tr("About Sumatra"), text);
+}
+
+void MainWindow::closeAll()
+{
+    // Stop the plane and sphere tools first: they refer to objects
+    if (ui->sceneWidget->GetWidgetManipulateObject() != -1)
+    {
+        ui->sceneWidget->SetWidgetManipulateObject(-1);
+        CutWithPlaneAct->setChecked(false);
+    }
+    if (ui->sceneWidget->GetSphereWidgetManipulateObject() != -1)
+    {
+        ui->sceneWidget->SetSphereWidgetManipulateObject(-1);
+        annotateWithSphereAct->setChecked(false);
+    }
+    if (mObjectPropsDlg)
+        mObjectPropsDlg->hide();
+
+    ui->sceneWidget->get3DScene()->RemoveAllSurfaces();
+    forceRendering();
+}
+
+void MainWindow::saveScreenshot()
+{
+    const QString fileName = QFileDialog::getSaveFileName(this, tr("Save screenshot"), QString(),
+        tr("PNG image (*.png);;JPEG image (*.jpg);;BMP image (*.bmp);;TIFF image (*.tif)"));
+    if (fileName.isEmpty())
+        return;
+
+    if (!ui->sceneWidget->SaveScreenshot(fileName.toStdString()))
+        QMessageBox::warning(this, tr("Sumatra"), tr("Could not save the screenshot to %1").arg(fileName));
+    else
+        updateStatusBarMessage(tr("Saved: ") + fileName);
+}
+
+void MainWindow::saveCamera()
+{
+    const QString fileName = QFileDialog::getSaveFileName(this, tr("Save camera"), QString(),
+        tr("Sumatra camera (*.suc);;All files (*.*)"));
+    if (fileName.isEmpty())
+        return;
+
+    if (!ui->sceneWidget->get3DScene()->SaveCamera(fileName.toStdString()))
+        QMessageBox::warning(this, tr("Sumatra"), tr("Could not save the camera to %1").arg(fileName));
+}
+
+void MainWindow::loadCamera()
+{
+    const QString fileName = QFileDialog::getOpenFileName(this, tr("Load camera"), QString(),
+        tr("Sumatra camera (*.suc);;All files (*.*)"));
+    if (fileName.isEmpty())
+        return;
+
+    if (ui->sceneWidget->get3DScene()->LoadCamera(fileName.toStdString()))
+        forceRendering();
+}
+
+void MainWindow::setRotateCamera(bool on)
+{
+    if (!mRotateTimer)
+    {
+        mRotateTimer = new QTimer(this);
+        connect(mRotateTimer, &QTimer::timeout, this, [this]() {
+            ui->sceneWidget->get3DScene()->RotateCamera();
+            ui->sceneWidget->ForceRender();
+        });
+    }
+    if (on)
+        mRotateTimer->start(1000 / 30);
+    else
+        mRotateTimer->stop();
+}
+
+void MainWindow::setColourMap(int num)
+{
+    const QList<QAction*> acts = colourMapGroup->actions();
+    if (num >= 0 && num < acts.size())
+        acts[num]->setChecked(true);
+
+    ui->sceneWidget->get3DScene()->SetScalarLookupTableNum(num);
+    forceRendering();
+}
+
+void MainWindow::savePlane()
+{
+    const QString fileName = QFileDialog::getSaveFileName(this, tr("Save plane"), QString(),
+        tr("VTK file (*.vtk);;All files (*.*)"));
+    if (fileName.isEmpty())
+        return;
+
+    if (!ui->sceneWidget->get3DScene()->SavePlane(fileName.toStdString()))
+        QMessageBox::warning(this, tr("Sumatra"), tr("Could not save the plane to %1").arg(fileName));
+}
+
+void MainWindow::loadPlane()
+{
+    const QString fileName = QFileDialog::getOpenFileName(this, tr("Load plane"), QString(),
+        tr("VTK file (*.vtk);;All files (*.*)"));
+    if (fileName.isEmpty())
+        return;
+
+    if (!ui->sceneWidget->get3DScene()->LoadPlane(fileName.toStdString()))
+        QMessageBox::warning(this, tr("Sumatra"), tr("%1 is not a plane saved by Sumatra").arg(fileName));
+    forceRendering();
+}
+
+void MainWindow::mirrorObject()
+{
+    const int idx = selectObjectDialog();
+    if (idx == -1)
+        return;
+
+    ui->sceneWidget->get3DScene()->FlipObject(idx, false);
+    forceRendering();
+}
+
+void MainWindow::closeHoles()
+{
+    const int idx = selectObjectDialog();
+    if (idx == -1)
+        return;
+
+    ui->sceneWidget->get3DScene()->CloseHoles(idx, false);
+    forceRendering();
+}
+
+void MainWindow::normalsFromCamera()
+{
+    const int idx = selectObjectDialog();
+    if (idx == -1)
+        return;
+
+    ui->sceneWidget->get3DScene()->NormalsFromCamera(idx);
+    updateStatusBarMessage(tr("Normals now point towards the camera"));
+    forceRendering();
+}
+
+void MainWindow::mergeAllSets()
+{
+    ui->sceneWidget->get3DScene()->MergeAllSets();
+    forceRendering();
 }

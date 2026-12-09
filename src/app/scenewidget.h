@@ -53,12 +53,20 @@ public:
     //! Is undo avaiable
     bool UndoAvailable() const;
 
+    //! Save the current view as an image (.png, .jpg, .bmp or .tif, chosen by the extension)
+    bool SaveScreenshot(const std::string& fname);
+
+    //! true: the mouse moves the objects; false: the mouse moves the camera (also keys A and C)
+    void SetActorInteraction(bool actor);
+    bool GetActorInteraction() const { return mActorInteraction; }
+
 public slots:
     //! Zoom to the extent of the data set in the scene
     // void zoomToExtent();
 
 signals:
     void updateStatusMessage(const QString& str);
+    void actorInteractionChanged(bool actor);
 
 private:
     virtual ~SceneWidget();
@@ -69,6 +77,7 @@ private:
 
     vtkSmartPointer<vtkInteractorStyleTrackballActor> mStyleActor;
     vtkSmartPointer<vtkInteractorStyleTrackballCamera> mStyleCamera;
+    bool mActorInteraction = false;
 
     // Which object is currently being cut with a plane 
     int m_WidgetManipulateObject = -1;

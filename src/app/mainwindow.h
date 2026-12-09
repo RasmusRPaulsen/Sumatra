@@ -4,6 +4,8 @@
 #include <QMainWindow>
 #include <QDragEnterEvent>
 #include <QString>
+#include <QActionGroup>
+#include <QTimer>
 #include "objectpropertiesdlg.h"
 #include "SumatraSettings.h"
 
@@ -45,6 +47,18 @@ private slots:
     void createPrimitive();
     void exportScene();
     void showAbout();
+    void closeAll();
+    void saveScreenshot();
+    void saveCamera();
+    void loadCamera();
+    void setRotateCamera(bool on);
+    void setColourMap(int num);
+    void savePlane();
+    void loadPlane();
+    void mirrorObject();
+    void closeHoles();
+    void normalsFromCamera();
+    void mergeAllSets();
 
 protected:
     void dropEvent(QDropEvent* event);
@@ -66,8 +80,6 @@ private:
     // Status bare message
     QString statusMessage = tr("Welcome to the Surface Manipulation and Transformation Toolkit (Sumatra)");
 
-    QMenu* fileMenu;
-    QMenu* optionsMenu;
     QAction* openAct;
     QAction* saveFileAct;
     QAction* exportSceneAct;
@@ -88,6 +100,25 @@ private:
     QAction* computeConnectivityAct;
     QAction* createPrimitiveAct;
     QAction* aboutAct;
+    QAction* closeAllAct;
+    QAction* saveScreenshotAct;
+    QAction* exitAct;
+    QList<QAction*> cameraViewActs;
+    QAction* saveCameraAct;
+    QAction* loadCameraAct;
+    QAction* rotateCameraAct;
+    QAction* gradientBackgroundAct;
+    QAction* actorInteractionAct;
+    QActionGroup* colourMapGroup;
+    QAction* flipPlaneAct;
+    QAction* savePlaneAct;
+    QAction* loadPlaneAct;
+    QAction* mirrorObjectAct;
+    QAction* closeHolesAct;
+    QAction* normalsFromCameraAct;
+    QAction* mergeAllSetsAct;
+
+    QTimer* mRotateTimer = nullptr;
 };
 
 #endif // MAINWINDOW_H

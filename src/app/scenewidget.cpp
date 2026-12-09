@@ -11,6 +11,12 @@
 #include <vtkRIBExporter.h>
 #include <vtkVRMLExporter.h>
 #include <vtkSingleVTPExporter.h>
+#include <vtkBMPWriter.h>
+#include <vtkImageWriter.h>
+#include <vtkJPEGWriter.h>
+#include <vtkPNGWriter.h>
+#include <vtkTIFFWriter.h>
+#include <vtkWindowToImageFilter.h>
 
 #include <sstream>
 
@@ -244,11 +250,11 @@ void SceneWidget::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_A)
     {
-        renderWindow()->GetInteractor()->SetInteractorStyle(mStyleActor);
+        SetActorInteraction(true);
     }
     else if (event->key() == Qt::Key_C)
     {
-        renderWindow()->GetInteractor()->SetInteractorStyle(mStyleCamera);
+        SetActorInteraction(false);
     }
     else if (event->key() == Qt::Key_Space)
     {
@@ -264,4 +270,46 @@ void SceneWidget::keyPressEvent(QKeyEvent *event)
         if (m_SphereWidgetManipulateObject != -1)
             changeMarkerSphereSize(false);
     }
+}
+
+void SceneWidget::SetActorInteraction(bool actor)
+{
+    if (actor)
+        renderWindow()->GetInteractor()->SetInteractorStyle(mStyleActor);
+    else
+        renderWindow()->GetInteractor()->SetInteractorStyle(mStyleCamera);
+
+    if (actor != mActorInteraction)
+    {
+        mActorInteraction = actor;
+        emit actorInteractionChanged(actor);
+    }
+}
+
+bool SceneWidget::SaveScreenshot(const std::string& fname)
+{
+    const std::string ext = CGeneralUtils::ToLower(CGeneralUtils::GetExtensionFromFilename(fname));
+
+    vtkSmartPointer<vtkImageWriter> writer;
+    if (ext == "png")
+        writer = vtkSmartPointer<vtkPNGWriter>::New();
+    else if (ext == "jpg" || ext == "jpeg")
+        writer = vtkSmartPointer<vtkJPEGWriter>::New();
+    else if (ext == "bmp")
+        writer = vtkSmartPointer<vtkBMPWriter>::New();
+    else if (ext == "tif" || ext == "tiff")
+        writer = vtkSmartPointer<vtkTIFFWriter>::New();
+    else
+        return false;
+
+    renderWindow()->Render();
+    vtkNew<vtkWindowToImageFilter> grabber;
+    grabber->SetInput(renderWindow());
+    grabber->ReadFrontBufferOff();
+    grabber->Update();
+
+    writer->SetInputConnection(grabber->GetOutputPort());
+    writer->SetFileName(fname.c_str());
+    writer->Write();
+    return writer->GetErrorCode() == 0;
 }
