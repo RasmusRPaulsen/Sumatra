@@ -28,7 +28,8 @@
 #include <vtkSTLWriter.h>
 #include "vtkStripper.h"
 #include "vtkTransform.h"
-#include "vtkTransformPolyDataFilter.h"
+#include <vtkNew.h>
+#include <vtkTransformFilter.h>
 #include <vtkTriangle.h>
 #include <vtkDoubleArray.h>
 #include <vtkPointData.h>
@@ -494,14 +495,13 @@ void vtkExtMisc::WritePointsAsPCAFittedBlob(vtkPoints *pts, const std::string &f
 	sphere->SetPhiResolution(20);
 	sphere->SetThetaResolution(20);
 
-	vtkTransformPolyDataFilter *tf = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> tf;
 	tf->SetTransform(princ);
 	tf->SetInputConnection(sphere->GetOutputPort());
 	tf->Update();
 
-	WritePDVTK(tf->GetOutput(), fname);
+	WritePDVTK(tf->GetPolyDataOutput(), fname);
 
-	tf->Delete();
 	sphere->Delete();
 	princ->Delete();
 }
@@ -1289,15 +1289,14 @@ void vtkExtMisc::TranslateCenterOfMassToOrigo(vtkPolyData *inPD, vtkPolyData *ou
 	vtkTransform *trans = vtkTransform::New();
 		trans->Translate(-CM[0], -CM[1], -CM[2]);
 
-	vtkTransformPolyDataFilter *tfilt = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> tfilt;
 	tfilt->SetInputData(inPD);
 	tfilt->SetTransform(trans);
 	tfilt->Update();
 
-	outPD->DeepCopy(tfilt->GetOutput());
+	outPD->DeepCopy(tfilt->GetPolyDataOutput());
 
 	trans->Delete();
-	tfilt->Delete();
 }
 
 
@@ -1315,15 +1314,14 @@ void vtkExtMisc::NormaliseSize( vtkPolyData *inPD, vtkPolyData *outPD, double si
 	trans->Scale(scale, scale,scale);
 	trans->Translate(-CM[0], -CM[1], -CM[2]);
 
-	vtkTransformPolyDataFilter *tfilt = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> tfilt;
 	tfilt->SetInputData(inPD);
 	tfilt->SetTransform(trans);
 	tfilt->Update();
 
-	outPD->DeepCopy(tfilt->GetOutput());
+	outPD->DeepCopy(tfilt->GetPolyDataOutput());
 
 	trans->Delete();
-	tfilt->Delete();
 
 }
 

@@ -1,6 +1,7 @@
 #ifndef _3DScene_h_
 #define _3DScene_h_
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,12 @@ class C3DScene
 
 		//! Destructor
 		virtual ~C3DScene();
+
+		//! Receives messages for the user, e.g. why an operation could not be carried out.
+		/** The application shows them (see MainWindow). Without a handler they go to std::cerr. */
+		using MessageHandler = std::function<void(const std::string& message)>;
+
+		void SetMessageHandler(MessageHandler handler);
 
 		//! Initialise internal states
 		void Init();
@@ -82,6 +89,9 @@ class C3DScene
 
 		//! Get mapper
 		vtkMapper *GetMapper(unsigned int id) const;
+
+		//! The surface's mesh (in its own coordinates, without the actor transform). NULL if id is invalid.
+		vtkPolyData *GetPolyData(unsigned int id) const;
 
 		//! Set scalar range
 		void SetScalarRange(unsigned int id, double *range);
@@ -317,6 +327,11 @@ class C3DScene
 		double* getLastPickedPoint();
 	
 	private:
+
+		//! Pass a message for the user to the message handler
+		void ReportWarning(const std::string& message) const;
+
+		MessageHandler m_MessageHandler;
 
 		CSumatraSettings* mSettings = NULL;
 

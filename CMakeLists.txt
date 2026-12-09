@@ -30,11 +30,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(SUMATRA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(SUMATRA_BUILD_TESTS "Build the automated tests" ON)
 
 include(SumatraCompilerOptions)
 include(SumatraVersion)
 include(SumatraDependencies)
 
 add_subdirectory(src)
+
+if(SUMATRA_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 include(SumatraPackaging)

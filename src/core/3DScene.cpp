@@ -1,4 +1,5 @@
 #include "3DScene.h"
+#include <iostream>
 
 //#include "CompatibilityFunctions.h"
 #include "GeneralUtils.h"
@@ -56,7 +57,8 @@
 #include <vtkTextProperty.h>
 #include <vtkThresholdPoints.h>
 #include <vtkTransform.h>
-#include <vtkTransformPolyDataFilter.h>
+#include <vtkNew.h>
+#include <vtkTransformFilter.h>
 #include <vtkQuad.h>
 #include <vtkPolyDataResamplePoints.h>
 #include "CustomMultiTextureOBJImporter.h"
@@ -132,6 +134,19 @@ C3DScene::~C3DScene()
 	if (m_PickSphereActor)
 		m_PickSphereActor->Delete();
 
+}
+
+void C3DScene::SetMessageHandler(MessageHandler handler)
+{
+	m_MessageHandler = std::move(handler);
+}
+
+void C3DScene::ReportWarning(const std::string& message) const
+{
+	if (m_MessageHandler)
+		m_MessageHandler(message);
+	else
+		std::cerr << "Sumatra: " << message << std::endl;
 }
 
 void C3DScene::Init()
@@ -361,7 +376,7 @@ void C3DScene::RemoveSurface(unsigned int objID)
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, QString("Warning"), QString("Selected object not valid!"));
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -383,7 +398,7 @@ void C3DScene::InitialisePlaneWidget(vtkRenderWindowInteractor *interactor, unsi
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -403,7 +418,7 @@ void C3DScene::InitialiseSphereWidget(vtkRenderWindowInteractor *interactor, uns
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -524,7 +539,7 @@ bool C3DScene::SaveFile(unsigned int id, const std::string &fname, bool ApplyUse
 {
 	if (id >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return false;
 	}
 
@@ -541,7 +556,7 @@ void C3DScene::FlipPlane()
 {
 	if (m_PlaneWidget == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","No plane!");
+		ReportWarning("No plane!");
 		return;
 	}
 
@@ -554,12 +569,12 @@ void C3DScene::MirrorWithPlane( unsigned int objID )
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	if (m_PlaneWidget == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","No plane!");
+		ReportWarning("No plane!");
 		return;
 	}
 
@@ -567,7 +582,7 @@ void C3DScene::MirrorWithPlane( unsigned int objID )
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(m_Surfaces[objID]->m_actor->GetMatrix());
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(m_Surfaces[objID]->m_polyData);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
@@ -585,7 +600,7 @@ void C3DScene::MirrorWithPlane( unsigned int objID )
 	}
 
 	vtkPolyData *mirror = vtkPolyData::New();
-	mirror->DeepCopy(ptransSource->GetOutput());
+	mirror->DeepCopy(ptransSource->GetPolyDataOutput());
 
 	double O[3];
 	double N[3];
@@ -666,7 +681,6 @@ void C3DScene::MirrorWithPlane( unsigned int objID )
 		m_MirrorID = m_Surfaces.size() - 1;
 	}
 
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
 
@@ -675,13 +689,13 @@ void C3DScene::CutWithPlane(unsigned int objID)
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
 	if (m_PlaneWidget == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","No plane!");
+		ReportWarning("No plane!");
 		return;
 	}
 
@@ -689,7 +703,7 @@ void C3DScene::CutWithPlane(unsigned int objID)
 	vtkTransform *sourceTrans = vtkTransform::New();
 	 sourceTrans->SetMatrix(m_Surfaces[objID]->m_actor->GetMatrix());
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	 ptransSource->SetInputData(m_Surfaces[objID]->m_polyData);
 	 ptransSource->SetTransform(sourceTrans);
 	 ptransSource->Update();
@@ -732,7 +746,6 @@ void C3DScene::CutWithPlane(unsigned int objID)
 //	connect->Delete();
 	clipper->Delete();
 	cplane->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
 
@@ -740,7 +753,7 @@ void C3DScene::UndoLastOperation(unsigned int objID)
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	m_Surfaces[objID]->RestoreState();
@@ -751,13 +764,13 @@ void C3DScene::StartMarkWithSphere(unsigned int objID)
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
 	if (m_SphereWidget == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","No Sphere!");
+		ReportWarning("No Sphere!");
 		return;
 	}
 
@@ -784,18 +797,17 @@ void C3DScene::StartMarkWithSphere(unsigned int objID)
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(m_Surfaces[objID]->m_actor->GetMatrix());
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(m_Surfaces[objID]->m_polyData);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
 
 	m_SphereMarkerLocator = vtkPointLocator::New();
-	m_SphereMarkerLocator->SetDataSet(ptransSource->GetOutput());
+	m_SphereMarkerLocator->SetDataSet(ptransSource->GetPolyDataOutput());
 	m_SphereMarkerLocator->SetNumberOfPointsPerBucket(1);
 	m_SphereMarkerLocator->BuildLocator();
 
 	sourceTrans->Delete();
-	ptransSource->Delete();
 
 	m_StatusText->VisibilityOn();
 }
@@ -814,13 +826,13 @@ void C3DScene::MarkWithSphere(unsigned int objID)
 {
 	if (objID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
 	if (m_SphereWidget == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","No Sphere!");
+		ReportWarning("No Sphere!");
 		return;
 	}
 
@@ -865,14 +877,14 @@ void C3DScene::FlipObject(unsigned int SourceID, bool ReplaceSurface)
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	// Use actor transform before cutting
 	vtkTransform *sourceTrans = vtkTransform::New();
 	 sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	 ptransSource->SetInputData(m_Surfaces[SourceID]->m_polyData);
 	 ptransSource->SetTransform(sourceTrans);
 	 ptransSource->Update();
@@ -880,12 +892,12 @@ void C3DScene::FlipObject(unsigned int SourceID, bool ReplaceSurface)
 	vtkTransform *trans = vtkTransform::New();
 	 trans->Scale(-1, 1, 1);
 
-	vtkTransformPolyDataFilter *filt = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> filt;
 	 filt->SetInputConnection(ptransSource->GetOutputPort());
 	 filt->SetTransform(trans);
 	 filt->Update();
 
- 	vtkDataArray *normals = filt->GetOutput()->GetPointData()->GetNormals();
+ 	vtkDataArray *normals = filt->GetPolyDataOutput()->GetPointData()->GetNormals();
 
     bool hasNormals = (normals != NULL);
 
@@ -905,7 +917,7 @@ void C3DScene::FlipObject(unsigned int SourceID, bool ReplaceSurface)
 		}
 		else
 		{
-			m_Surfaces[SourceID]->m_polyData->DeepCopy(filt->GetOutput());
+			m_Surfaces[SourceID]->m_polyData->DeepCopy(filt->GetPolyDataOutput());
 		}
 	}
 	else
@@ -927,49 +939,44 @@ void C3DScene::FlipObject(unsigned int SourceID, bool ReplaceSurface)
 		}
 		else
 		{
-			surfProbs2->InitialiseSurface(filt->GetOutput());
+			surfProbs2->InitialiseSurface(filt->GetPolyDataOutput());
 		}
 		surfProbs2->m_shortname = name;
 
 		AddSurfaceToRenderer(surfProbs2);
 	}
-	filt->Delete();
 	trans->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
-
-#include <qmessagebox.h>
-#include <qstring.h>
 
 void C3DScene::VisualiseNormals(unsigned int SourceID, bool VisualiseAdjacentFlipped)
 {
 	if (SourceID >= m_Surfaces.size() || SourceID < 0)
 	{
-		QMessageBox::warning(NULL, QString("Warning"), QString("Selected object not valid!"));
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
 	vtkDataArray *normals = m_Surfaces[SourceID]->m_polyData->GetPointData()->GetNormals();
 	if (!normals)
 	{
-		QMessageBox::warning(NULL, QString("Warning"), QString("No normals computed for object!"));
+		ReportWarning("No normals computed for object!");
 		return;
 	}
 
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(m_Surfaces[SourceID]->m_polyData);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
 
-	normals = ptransSource->GetOutput()->GetPointData()->GetNormals();
+	normals = ptransSource->GetPolyDataOutput()->GetPointData()->GetNormals();
 
 	// Get an estimate of the size of the pointcloud
 	double bounds[6];
-	ptransSource->GetOutput()->GetBounds(bounds);
+	ptransSource->GetPolyDataOutput()->GetBounds(bounds);
 
 	double l = sqrt((bounds[1]-bounds[0]) * (bounds[1]-bounds[0]) + 
 		(bounds[3]-bounds[2]) * (bounds[3]-bounds[2]) +
@@ -982,13 +989,13 @@ void C3DScene::VisualiseNormals(unsigned int SourceID, bool VisualiseAdjacentFli
 	vtkPoints *points = vtkPoints::New();
 	vtkCellArray *lines = vtkCellArray::New();
 
-	for (int i = 0; i < ptransSource->GetOutput()->GetNumberOfPoints(); i++)
+	for (int i = 0; i < ptransSource->GetPolyDataOutput()->GetNumberOfPoints(); i++)
 	{
 		double p[3];
 		double n[3];
 		double pt[3];
 
-		ptransSource->GetOutput()->GetPoint(i, p);
+		ptransSource->GetPolyDataOutput()->GetPoint(i, p);
 		normals->GetTuple(i, n);
 
 		vtkMath::Normalize(n);
@@ -1023,10 +1030,10 @@ void C3DScene::VisualiseNormals(unsigned int SourceID, bool VisualiseAdjacentFli
 	if (VisualiseAdjacentFlipped)
 	{
 		vtkPolyData *pd2 = vtkPolyData::New();
-		int nFlipped = CGELRemeshing::VisualiseAdjacentFlippedNormals(ptransSource->GetOutput(), pd2, NL);
+		int nFlipped = CGELRemeshing::VisualiseAdjacentFlippedNormals(ptransSource->GetPolyDataOutput(), pd2, NL);
 		if (nFlipped == 0)
 		{
-			// TODO: Update QMessageBox::information(this, "Warning","No adjacent faces with flipped normals");
+			ReportWarning("No adjacent faces with flipped normals");
 		}
 		else
 		{ 
@@ -1044,7 +1051,6 @@ void C3DScene::VisualiseNormals(unsigned int SourceID, bool VisualiseAdjacentFli
 
 
 	pd->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
 
@@ -1052,7 +1058,7 @@ void C3DScene::CloseHoles(unsigned int SourceID, bool ReplaceSurface)
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -1060,7 +1066,7 @@ void C3DScene::CloseHoles(unsigned int SourceID, bool ReplaceSurface)
 	vtkTransform *sourceTrans = vtkTransform::New();
 	 sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	 ptransSource->SetInputData(m_Surfaces[SourceID]->m_polyData);
 	 ptransSource->SetTransform(sourceTrans);
 	 ptransSource->Update();
@@ -1085,7 +1091,6 @@ void C3DScene::CloseHoles(unsigned int SourceID, bool ReplaceSurface)
 		AddSurfaceToRenderer(surfProbs2);
 	}
 	tess->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
 
@@ -1307,7 +1312,7 @@ void C3DScene::SmoothSurface(unsigned int SourceID, bool ReplaceSurface, int smo
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -1347,7 +1352,7 @@ void C3DScene::DecimateSurface(unsigned int SourceID, bool ReplaceSurface, int d
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -1383,7 +1388,7 @@ void C3DScene::ComputeFeatureEdges(unsigned int SourceID, bool boundary, bool no
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	vtkPolyData *FeatureEdges = vtkPolyData::New();
@@ -1421,7 +1426,7 @@ void C3DScene::SubdivideSurface(unsigned int SourceID, bool ReplaceSurface, int 
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	vtkPolyData *subdiv = vtkPolyData::New();
@@ -1457,7 +1462,7 @@ void C3DScene::Connectivity(unsigned int SourceID, bool ReplaceSurface, int Regi
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -1605,7 +1610,7 @@ void C3DScene::CalculateMRFSurface( unsigned int SourceID, bool ReplaceSurface, 
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 //
@@ -1736,7 +1741,7 @@ void C3DScene::CalculateNormals(unsigned int SourceID, bool ReplaceSurface, bool
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -1769,12 +1774,12 @@ void C3DScene::ScalarFiltering(unsigned int SourceID, bool ReplaceSurface, doubl
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	if (m_Surfaces[SourceID]->m_polyData->GetPointData()->GetScalars() == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object does not contain scalar values");
+		ReportWarning("Selected object does not contain scalar values");
 		return;
 	}
 
@@ -1844,16 +1849,15 @@ void C3DScene::ScalarFiltering(unsigned int SourceID, bool ReplaceSurface, doubl
 		vtkTransform *sourceTrans = vtkTransform::New();
 		sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-		vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+		vtkNew<vtkTransformFilter> ptransSource;
 		ptransSource->SetInputData(pd);
 		ptransSource->SetTransform(sourceTrans);
 		ptransSource->Update();
 
-		surfProbs->InitialiseSurface(ptransSource->GetOutput());
+		surfProbs->InitialiseSurface(ptransSource->GetPolyDataOutput());
 
 		AddSurfaceToRenderer(surfProbs);
 
-		ptransSource->Delete();
 		sourceTrans->Delete();
 	}
 
@@ -1865,12 +1869,12 @@ void C3DScene::ScalarThreshold(unsigned int SourceID, bool ReplaceSurface, doubl
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	if (m_Surfaces[SourceID]->m_polyData->GetPointData()->GetScalars() == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object does not contain scalar values");
+		ReportWarning("Selected object does not contain scalar values");
 		return;
 	}
 
@@ -1893,7 +1897,7 @@ void C3DScene::ScalarThreshold(unsigned int SourceID, bool ReplaceSurface, doubl
 
 	if(clipper2->GetOutput()->GetNumberOfPoints() == 0)
 	{
-	  // TODO: Update QMessageBox::information(this, "Warning","Thresholding resulted in zero points, new point cloud was not created!");
+	  ReportWarning("Thresholding resulted in zero points, new point cloud was not created!");
 	  clipper->Delete();
 	  clipper2->Delete();
 	}
@@ -1918,16 +1922,15 @@ void C3DScene::ScalarThreshold(unsigned int SourceID, bool ReplaceSurface, doubl
 		vtkTransform *sourceTrans = vtkTransform::New();
 		sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-		vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+		vtkNew<vtkTransformFilter> ptransSource;
 		ptransSource->SetInputConnection(clipper2->GetOutputPort());
 	    ptransSource->SetTransform(sourceTrans);
 	    ptransSource->Update();
 	
-		surfProbs->InitialiseSurface(ptransSource->GetOutput());
+		surfProbs->InitialiseSurface(ptransSource->GetPolyDataOutput());
 
 		AddSurfaceToRenderer(surfProbs);
 
-		ptransSource->Delete();
 		sourceTrans->Delete();
 	  }
 	}
@@ -1941,7 +1944,7 @@ void C3DScene::DoMerge(unsigned int SourceID, unsigned int TargetID)
 	if (SourceID >= m_Surfaces.size() || 
 		TargetID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected objects not valid!");
+		ReportWarning("Selected objects not valid!");
 		return;
 	}
 
@@ -1953,7 +1956,7 @@ void C3DScene::DoMerge(unsigned int SourceID, unsigned int TargetID)
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(sourcePreTransform);
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(source);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
@@ -1961,7 +1964,7 @@ void C3DScene::DoMerge(unsigned int SourceID, unsigned int TargetID)
 	vtkTransform *targetTrans = vtkTransform::New();
 	targetTrans->SetMatrix(targetPreTransform);
 
-	vtkTransformPolyDataFilter *ptransTarget = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransTarget;
 	ptransTarget->SetInputData(target);
 	ptransTarget->SetTransform(targetTrans);
 	ptransTarget->Update();
@@ -1971,8 +1974,8 @@ void C3DScene::DoMerge(unsigned int SourceID, unsigned int TargetID)
 	vtkCellArray *verts = vtkCellArray::New();
 	vtkPolyData *pd = vtkPolyData::New();
 
-	vtkDataArray *normals1 = ptransSource->GetOutput()->GetPointData()->GetNormals(); 
-	vtkDataArray *normals2 = ptransTarget->GetOutput()->GetPointData()->GetNormals(); 
+	vtkDataArray *normals1 = ptransSource->GetPolyDataOutput()->GetPointData()->GetNormals(); 
+	vtkDataArray *normals2 = ptransTarget->GetPolyDataOutput()->GetPointData()->GetNormals(); 
 
 	vtkDoubleArray *Normals = NULL;
 	if (normals1 && normals2)
@@ -1983,10 +1986,10 @@ void C3DScene::DoMerge(unsigned int SourceID, unsigned int TargetID)
 
 	}
 
-	for (int i = 0; i < ptransSource->GetOutput()->GetNumberOfPoints(); i++)
+	for (int i = 0; i < ptransSource->GetPolyDataOutput()->GetNumberOfPoints(); i++)
 	{
 		double p[3];
-		ptransSource->GetOutput()->GetPoint(i, p);
+		ptransSource->GetPolyDataOutput()->GetPoint(i, p);
 
 		vtkIdType id = pts->InsertNextPoint(p);
 		verts->InsertNextCell(1);
@@ -2000,10 +2003,10 @@ void C3DScene::DoMerge(unsigned int SourceID, unsigned int TargetID)
 		}
 	}
 
-	for (int i = 0; i < ptransTarget->GetOutput()->GetNumberOfPoints(); i++)
+	for (int i = 0; i < ptransTarget->GetPolyDataOutput()->GetNumberOfPoints(); i++)
 	{
 		double p[3];
-		ptransTarget->GetOutput()->GetPoint(i, p);
+		ptransTarget->GetPolyDataOutput()->GetPoint(i, p);
 
 		vtkIdType id = pts->InsertNextPoint(p);
 		verts->InsertNextCell(1);
@@ -2037,9 +2040,7 @@ void C3DScene::DoMerge(unsigned int SourceID, unsigned int TargetID)
 	AddSurfaceToRenderer(surfProbs2);
 
 	pd->Delete();
-	ptransTarget->Delete();
 	targetTrans->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
 
@@ -2050,7 +2051,7 @@ bool C3DScene::DoCompare( unsigned int SourceID, unsigned int TargetID, bool Sig
 	if (SourceID >= m_Surfaces.size() || 
 		TargetID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected objects not valid!");
+		ReportWarning("Selected objects not valid!");
 		return false;
 	}
 
@@ -2061,7 +2062,7 @@ bool C3DScene::DoCompare( unsigned int SourceID, unsigned int TargetID, bool Sig
 
 	if (target->GetNumberOfPolys() < 1)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Target must be a triangulated surface");
+		ReportWarning("Target must be a triangulated surface");
 		return false;
 	}
 
@@ -2082,7 +2083,7 @@ bool C3DScene::DoCompare( unsigned int SourceID, unsigned int TargetID, bool Sig
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(sourcePreTransform);
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(source);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
@@ -2090,7 +2091,7 @@ bool C3DScene::DoCompare( unsigned int SourceID, unsigned int TargetID, bool Sig
 	vtkTransform *targetTrans = vtkTransform::New();
 	targetTrans->SetMatrix(targetPreTransform);
 
-	vtkTransformPolyDataFilter *ptransTarget = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransTarget;
 	ptransTarget->SetInputData(target);
 	ptransTarget->SetTransform(targetTrans);
 	ptransTarget->Update();
@@ -2100,7 +2101,7 @@ bool C3DScene::DoCompare( unsigned int SourceID, unsigned int TargetID, bool Sig
 	PDDiff->SetExcludeEdgePoints(ExcludeEdgePoints);
 
 	PDDiff->SetInputConnection(ptransSource->GetOutputPort());
-	PDDiff->SetTargetData(ptransTarget->GetOutput());
+	PDDiff->SetTargetData(ptransTarget->GetPolyDataOutput());
 	PDDiff->Update();
 
 	std::string name = m_Surfaces[SourceID]->m_shortname + "_ComparedTo_"	+ m_Surfaces[TargetID]->m_shortname;
@@ -2121,9 +2122,7 @@ bool C3DScene::DoCompare( unsigned int SourceID, unsigned int TargetID, bool Sig
 		AddSurfaceToRenderer(surfProbs2);
 	}
 	PDDiff->Delete();
-	ptransTarget->Delete();
 	targetTrans->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 	norms->Delete();
 
@@ -2134,12 +2133,12 @@ void C3DScene::DoRemesh(unsigned int SourceID, bool ReplaceSurface, bool ScalarT
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	if (ScalarTargetLengths && m_Surfaces[SourceID]->m_polyData->GetPointData()->GetScalars() == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object does not contain scalar values");
+		ReportWarning("Selected object does not contain scalar values");
 		return;
 	}
 
@@ -2156,7 +2155,7 @@ void C3DScene::DoRemesh(unsigned int SourceID, bool ReplaceSurface, bool ScalarT
 
 		if (!res)
 		{
-			// TODO: Update QMessageBox::information(this, "Warning","Something went wrong in remeshing");
+			ReportWarning("Something went wrong in remeshing");
 		}
 		else
 		{
@@ -2178,16 +2177,15 @@ void C3DScene::DoRemesh(unsigned int SourceID, bool ReplaceSurface, bool ScalarT
 				vtkTransform *sourceTrans = vtkTransform::New();
 				sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-				vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+				vtkNew<vtkTransformFilter> ptransSource;
 				ptransSource->SetInputData(pd);
 				ptransSource->SetTransform(sourceTrans);
 				ptransSource->Update();
 
-				surfProbs->InitialiseSurface(ptransSource->GetOutput());
+				surfProbs->InitialiseSurface(ptransSource->GetPolyDataOutput());
 
 				AddSurfaceToRenderer(surfProbs);
 
-				ptransSource->Delete();
 				sourceTrans->Delete();
 			}
 		}
@@ -2204,7 +2202,7 @@ void C3DScene::DoRemesh(unsigned int SourceID, bool ReplaceSurface, bool ScalarT
 
 		if (!res)
 		{
-			// TODO: Update QMessageBox::information(this, "Warning","Something went wrong in remeshing");
+			ReportWarning("Something went wrong in remeshing");
 		}
 		else
 		{
@@ -2226,16 +2224,15 @@ void C3DScene::DoRemesh(unsigned int SourceID, bool ReplaceSurface, bool ScalarT
 				vtkTransform *sourceTrans = vtkTransform::New();
 				sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-				vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+				vtkNew<vtkTransformFilter> ptransSource;
 				ptransSource->SetInputData(pd);
 				ptransSource->SetTransform(sourceTrans);
 				ptransSource->Update();
 
-				surfProbs->InitialiseSurface(ptransSource->GetOutput());
+				surfProbs->InitialiseSurface(ptransSource->GetPolyDataOutput());
 
 				AddSurfaceToRenderer(surfProbs);
 
-				ptransSource->Delete();
 				sourceTrans->Delete();
 			}
 		}
@@ -2249,7 +2246,7 @@ bool C3DScene::DoICPAlignment( CICPParameters& parms )
 	if (parms.SourceID >= m_Surfaces.size() || 
 		parms.TargetID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected objects not valid!");
+		ReportWarning("Selected objects not valid!");
 		return false;
 	}
 
@@ -2265,7 +2262,7 @@ bool C3DScene::DoICPAlignment( CICPParameters& parms )
 
 	if (parms.target->GetNumberOfPolys() < 1)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Target must be a triangulated surface");
+		ReportWarning("Target must be a triangulated surface");
 		return false;
 	}
 
@@ -2335,7 +2332,7 @@ void C3DScene::FindClosestPoints(unsigned int SourceID, unsigned int TargetID,bo
 	if (SourceID >= m_Surfaces.size() || 
 		TargetID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -2345,7 +2342,7 @@ void C3DScene::FindClosestPoints(unsigned int SourceID, unsigned int TargetID,bo
 	vtkTransform *sourceTrans = vtkTransform::New();
 	 sourceTrans->SetMatrix(sourceMat);
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	 ptransSource->SetInputData(m_Surfaces[SourceID]->m_polyData);
 	 ptransSource->SetTransform(sourceTrans);
 	 ptransSource->Update();
@@ -2353,18 +2350,18 @@ void C3DScene::FindClosestPoints(unsigned int SourceID, unsigned int TargetID,bo
 	vtkTransform *targetTrans = vtkTransform::New();
 	 targetTrans->SetMatrix(targetMat);
 
-	vtkTransformPolyDataFilter *ptransTarget = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransTarget;
 	 ptransTarget->SetInputData(m_Surfaces[TargetID]->m_polyData);
 	 ptransTarget->SetTransform(targetTrans);
 	 ptransTarget->Update();
 
 
-	vtkPolyData *source = ptransSource->GetOutput();
-	vtkPolyData *target = ptransTarget->GetOutput();
+	vtkPolyData *source = ptransSource->GetPolyDataOutput();
+	vtkPolyData *target = ptransTarget->GetPolyDataOutput();
 
 	if(source->GetNumberOfLines() != 0 || source->GetNumberOfStrips()!=0 || target->GetNumberOfLines() != 0 || target->GetNumberOfStrips()!=0)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Lines and Strips will be lost in the resulting object");
+		ReportWarning("Lines and Strips will be lost in the resulting object");
 	}
 
 	vtkPoints *npoints = vtkPoints::New();
@@ -2470,7 +2467,7 @@ void C3DScene::FindClosestPoints(unsigned int SourceID, unsigned int TargetID,bo
 
 	if(pd->GetNumberOfPoints() == 0)
 	{
-	  // TODO: Update QMessageBox::information(this, "Warning","Find Closest point resulted in zero points, new point cloud was not created!");
+	  ReportWarning("Find Closest point resulted in zero points, new point cloud was not created!");
 	}
 	else
 	{
@@ -2704,6 +2701,14 @@ vtkMapper * C3DScene::GetMapper(unsigned int id) const
 	return m_Surfaces[id]->m_mapper;
 }
 
+vtkPolyData* C3DScene::GetPolyData(unsigned int id) const
+{
+	if (id >= m_Surfaces.size())
+		return NULL;
+
+	return m_Surfaces[id]->m_polyData;
+}
+
 bool C3DScene::GetSurfaceScalarRange(unsigned int id, double *range)
 {
 	if (id >= m_Surfaces.size())
@@ -2758,7 +2763,7 @@ bool C3DScene::SavePlane(const std::string& fname) const
 {
 	if (m_PlaneWidget == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","No plane!");
+		ReportWarning("No plane!");
 		return false;
 	}
 
@@ -2794,7 +2799,7 @@ bool C3DScene::LoadPlane(const std::string& fname)
 {
 	if (m_PlaneWidget == NULL)
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","No plane!");
+		ReportWarning("No plane!");
 		return false;
 	}
 
@@ -2888,7 +2893,7 @@ void C3DScene::Animate( unsigned int SourceID, unsigned int DisplacementID, unsi
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected objects not valid!");
+		ReportWarning("Selected objects not valid!");
 		return;
 	}
 	if (TargetID > m_Surfaces.size())
@@ -2936,7 +2941,7 @@ void C3DScene::DoProjectSurface( unsigned int SourceID, unsigned int TargetID, b
 	if (SourceID >= m_Surfaces.size() || 
 		TargetID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning", "Selected objects not valid!");
+		ReportWarning("Selected objects not valid!");
 		return;
 	}
 
@@ -2962,7 +2967,7 @@ void C3DScene::DoProjectSurface( unsigned int SourceID, unsigned int TargetID, b
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(sourcePreTransform);
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(source);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
@@ -2970,7 +2975,7 @@ void C3DScene::DoProjectSurface( unsigned int SourceID, unsigned int TargetID, b
 	vtkTransform *targetTrans = vtkTransform::New();
 	targetTrans->SetMatrix(targetPreTransform);
 
-	vtkTransformPolyDataFilter *ptransTarget = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransTarget;
 	ptransTarget->SetInputData(target);
 	ptransTarget->SetTransform(targetTrans);
 	ptransTarget->Update();
@@ -2979,7 +2984,7 @@ void C3DScene::DoProjectSurface( unsigned int SourceID, unsigned int TargetID, b
 	PDProj->SetCreateDisplacementField(CreateDisplacement);
 
 	PDProj->SetInputConnection(ptransSource->GetOutputPort());
-	PDProj->SetTargetData(ptransTarget->GetOutput());
+	PDProj->SetTargetData(ptransTarget->GetPolyDataOutput());
 	PDProj->Update();
 
 	std::string name = m_Surfaces[SourceID]->m_shortname + "_ProjectedTo_"	+ m_Surfaces[TargetID]->m_shortname;
@@ -3011,9 +3016,7 @@ void C3DScene::DoProjectSurface( unsigned int SourceID, unsigned int TargetID, b
 	}
 
 	PDProj->Delete();
-	ptransTarget->Delete();
 	targetTrans->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 	norms->Delete();
 }
@@ -3044,7 +3047,7 @@ void C3DScene::CalculatePCANormalsParameters( unsigned int SourceID, double Radi
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -3073,7 +3076,7 @@ bool C3DScene::ComputeAverageEdgelengths(unsigned int SourceID, double & avgL)
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return false;
 	}
 
@@ -3091,7 +3094,7 @@ void C3DScene::CalculatePCANormals( unsigned int SourceID, bool ReplaceSurface, 
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -3276,7 +3279,7 @@ void C3DScene::SubSamplePointCloud( unsigned int SourceID, bool ReplaceSurface, 
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -3286,7 +3289,7 @@ void C3DScene::SubSamplePointCloud( unsigned int SourceID, bool ReplaceSurface, 
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(sourcePreTransform);
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(source);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
@@ -3315,7 +3318,6 @@ void C3DScene::SubSamplePointCloud( unsigned int SourceID, bool ReplaceSurface, 
 	}
 
 	Resample->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 
 }
@@ -3326,7 +3328,7 @@ void C3DScene::RandomResample( unsigned int SourceID, bool ReplaceSurface, int N
 
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 
@@ -3336,7 +3338,7 @@ void C3DScene::RandomResample( unsigned int SourceID, bool ReplaceSurface, int N
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(sourcePreTransform);
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(source);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
@@ -3366,7 +3368,6 @@ void C3DScene::RandomResample( unsigned int SourceID, bool ReplaceSurface, int N
 	}
 
 	randomResample->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
 
@@ -3374,7 +3375,7 @@ void C3DScene::NormalsFromCamera( unsigned int SourceID )
 {
 	if (SourceID >= m_Surfaces.size())
 	{
-		// TODO: Update QMessageBox::information(this, "Warning","Selected object not valid!");
+		ReportWarning("Selected object not valid!");
 		return;
 	}
 	
@@ -3389,17 +3390,17 @@ void C3DScene::NormalsFromCamera( unsigned int SourceID )
 	vtkTransform *sourceTrans = vtkTransform::New();
 	sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	ptransSource->SetInputData(m_Surfaces[SourceID]->m_polyData);
 	ptransSource->SetTransform(sourceTrans);
 	ptransSource->Update();
 
-	for (int i = 0; i < ptransSource->GetOutput()->GetNumberOfPoints(); i++)
+	for (int i = 0; i < ptransSource->GetPolyDataOutput()->GetNumberOfPoints(); i++)
 	{
 		double p[3];
 		double n[3];
 
-		ptransSource->GetOutput()->GetPoint(i, p);
+		ptransSource->GetPolyDataOutput()->GetPoint(i, p);
 		n[0] = CameraPos[0] - p[0];
 		n[1] = CameraPos[1] - p[1];
 		n[2] = CameraPos[2] - p[2];
@@ -3410,7 +3411,6 @@ void C3DScene::NormalsFromCamera( unsigned int SourceID )
 	m_Surfaces[SourceID]->m_polyData->GetPointData()->SetNormals(Normals);
 	Normals->Delete();
 
-	ptransSource->Delete();
 	sourceTrans->Delete();
 }
 

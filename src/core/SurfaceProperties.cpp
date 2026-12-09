@@ -11,7 +11,8 @@
 #include <vtkProperty.h>
 #include <vtkPointData.h>
 #include <vtkTransform.h>
-#include <vtkTransformPolyDataFilter.h>
+#include <vtkNew.h>
+#include <vtkTransformFilter.h>
 #include <vtkLookupTable.h>
 //#include <vtkARANZWriter.h>
 //#include <vtkARANZReader.h>
@@ -208,7 +209,7 @@ bool CSurfaceProperties::SaveToFile(const std::string& fname, bool ApplyUserTran
 		vtkTransform *pdTrans = vtkTransform::New();
 		 pdTrans->SetMatrix(m_actor->GetMatrix());
 
-		vtkTransformPolyDataFilter *tf= vtkTransformPolyDataFilter::New();
+		vtkNew<vtkTransformFilter> tf;
 		 tf->SetInputData(m_polyData);
 		 tf->SetTransform(pdTrans);
 		 tf->Update();
@@ -216,11 +217,11 @@ bool CSurfaceProperties::SaveToFile(const std::string& fname, bool ApplyUserTran
 		bool result = false;
 		if (ext == "vtk")
 		{
-			 result = vtkExtMisc::WritePDVTK(tf->GetOutput(), fname, Binary);
+			 result = vtkExtMisc::WritePDVTK(tf->GetPolyDataOutput(), fname, Binary);
 		}
 		else if (ext == "stl")
 		{
-			result = vtkExtMisc::WritePDSTL(tf->GetOutput(), fname, Binary);
+			result = vtkExtMisc::WritePDSTL(tf->GetPolyDataOutput(), fname, Binary);
 		}
 		//else if (ext == "aranz")
 		//{
@@ -242,9 +243,8 @@ bool CSurfaceProperties::SaveToFile(const std::string& fname, bool ApplyUserTran
 		}
 		else
 		{
-			result = vtkExtMisc::MultiWriteSurface(fname, tf->GetOutput(), WriteNormals);
+			result = vtkExtMisc::MultiWriteSurface(fname, tf->GetPolyDataOutput(), WriteNormals);
 		}
-		tf->Delete();
 		pdTrans->Delete();
 		return result;
 	}

@@ -8,6 +8,7 @@
 #include <qcolordialog.h>
 #include <qinputdialog.h>
 #include <qstringlist.h>
+#include <QTimer>
 
 #include <vtkRenderer.h>
 #include <vtkVersion.h>
@@ -34,8 +35,22 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->setupUi(this);
 
     mSettings = new CSumatraSettings();
-    mSettings->ReadSettings();
+    const bool settingsOk = mSettings->ReadSettings();
     ui->sceneWidget->Setup(mSettings);
+
+    // Show the scene's messages (e.g. why an operation could not be done) to the user
+    ui->sceneWidget->get3DScene()->SetMessageHandler([this](const std::string& message) {
+        QMessageBox::warning(this, tr("Sumatra"), QString::fromStdString(message));
+    });
+
+    if (!settingsOk)
+    {
+        // Shown once the main window is visible
+        const QString error = mSettings->LastError();
+        QTimer::singleShot(0, this, [this, error]() {
+            QMessageBox::warning(this, tr("Sumatra settings"), error);
+        });
+    }
 
     createActions();
     createMenus();

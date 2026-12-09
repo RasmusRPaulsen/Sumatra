@@ -2,7 +2,6 @@
 
 #include <qdir.h>
 #include <qcoreapplication.h>
-#include <qmessagebox.h>
 #include <qfile.h>
 #include <QJsonDocument>
 #include <qjsonarray.h>
@@ -25,18 +24,30 @@ bool CSumatraSettings::ReadSettings()
     QString setname = setdir + "/SumatraSettings.json";
 
     QFile loadFile(setname);
+    mLastError.clear();
 
     if (!loadFile.open(QIODevice::ReadOnly)) {
-        qWarning("Couldn't open settings file.");
-        QMessageBox::information(NULL, "Error", "Could not read settings file");
+        mLastError = QStringLiteral("Could not open the settings file %1. Default settings are used.")
+            .arg(QDir::toNativeSeparators(setname));
         return false;
     }
 
     QByteArray saveData = loadFile.readAll();
-    QJsonDocument loadDoc(QJsonDocument::fromJson(saveData));
+    QJsonParseError parseError;
+    QJsonDocument loadDoc(QJsonDocument::fromJson(saveData, &parseError));
+    if (loadDoc.isNull() || !loadDoc.isObject()) {
+        mLastError = QStringLiteral("The settings file %1 is not valid JSON (%2 at position %3). Default settings are used.")
+            .arg(QDir::toNativeSeparators(setname), parseError.errorString())
+            .arg(parseError.offset);
+        return false;
+    }
 
     if (!ParseJSON(loadDoc.object()))
+    {
+        mLastError = QStringLiteral("Error in the settings file %1: %2")
+            .arg(QDir::toNativeSeparators(setname), mLastError);
         return false;
+    }
 
     return true;
 }
@@ -60,7 +71,7 @@ bool CSumatraSettings::ParseJSON(const QJsonObject& json)
         QJsonArray BackColor = json["BackgroundColor"].toArray();
         if (BackColor.size() != 3)
         {
-            QMessageBox::information(NULL, "Warning", "Error reading settings file");
+            mLastError = QStringLiteral("BackgroundColor must have three values (red, green, blue).");
             return false;
         }
         mBackgroundColor[0] = BackColor[0].toDouble() / 255.0;
@@ -77,7 +88,7 @@ bool CSumatraSettings::ParseJSON(const QJsonObject& json)
             int sz2 = onecolor.size();
             if (sz2 != 3)
             {
-                QMessageBox::information(NULL, "Warning", "Error reading settings file");
+                mLastError = QStringLiteral("Colour %1 in \"colors\" must have three values (red, green, blue).").arg(i + 1);
                 return false;
             }
                 

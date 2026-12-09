@@ -18,6 +18,8 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
   uninstaller, and *Open with Sumatra* for `.vtk`, `.vtp`, `.stl`, `.ply` and `.obj` files.
 - Portable Windows zip and a Linux AppImage.
 - License texts of Sumatra and the third-party libraries are included in all packages.
+- Automated tests of the main operations (reading, saving, normals, decimation,
+  subdivision, smoothing, feature edges, connectivity, remeshing), run on every push.
 
 ### Changed
 - Source code reorganised into three layers: `src/geometry` (algorithms),
@@ -27,6 +29,14 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
   downloaded automatically, so no environment variables other than `QTDIR` are needed.
 - Upgraded to VTK 9.7 and GEL 0.8. Requires Qt 6.5 or newer, CMake 3.28 or newer
   and a C++20 compiler.
+
+### Fixed
+- Operations that cannot be carried out (for example on an invalid object, or
+  visualising normals of a surface without normals) now show a message instead of
+  silently doing nothing.
+- A missing or invalid `SumatraSettings.json` is reported with the reason, and the
+  default settings are used. Previously the background colour was then undefined.
+- Two memory leaks when transforming surfaces.
 
 ### Removed
 - Unused dependency on Qt Xml.

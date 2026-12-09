@@ -14,9 +14,6 @@ target_link_libraries(sumatra_core
         VTK::IOExport
         VTK::InteractionStyle VTK::InteractionWidgets
         VTK::RenderingAnnotation VTK::RenderingCore
-        Qt6::Core
-    PRIVATE
-        # TODO: core should report errors to the app instead of showing message boxes
-        Qt6::Widgets)
+        Qt6::Core)
 
 sumatra_target_defaults(sumatra_core)

@@ -7,7 +7,8 @@
 #include <vtkPolyDataWriter.h>
 #include <vtkMath.h>
 #include <vtkLine.h>
-#include <vtkTransformPolyDataFilter.h>
+#include <vtkNew.h>
+#include <vtkTransformFilter.h>
 #include <vtkTransform.h>
 #include <vtkIterativeClosestPointTransform.h>
 #include <vtkLandmarkTransform.h>
@@ -65,7 +66,7 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 	vtkTransform *sourceTrans = vtkTransform::New();
 	 sourceTrans->SetMatrix(parms.sourcePreTransform);
 
-	vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransSource;
 	 ptransSource->SetInputData(parms.source);
 	 ptransSource->SetTransform(sourceTrans);
 	 ptransSource->Update();
@@ -73,7 +74,7 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 	 vtkTransform *targetTrans = vtkTransform::New();
 	  targetTrans->SetMatrix(parms.targetPreTransform);
 
-	vtkTransformPolyDataFilter *ptransTarget = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransTarget;
 	 ptransTarget->SetInputData(parms.target);
 	 ptransTarget->SetTransform(targetTrans);
 	 ptransTarget->Update();
@@ -82,7 +83,7 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 	vtkTransform *moveTrans = vtkTransform::New();
 	moveTrans->SetMatrix(parms.moveSurfacePreTransform);
 
-	vtkTransformPolyDataFilter *ptransmove = vtkTransformPolyDataFilter::New();
+	vtkNew<vtkTransformFilter> ptransmove;
 	ptransmove->SetInputData(parms.move);
 	ptransmove->SetTransform(moveTrans);
 	ptransmove->Update();
@@ -90,8 +91,8 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 	if (parms.ExcludeEdgePoints)
 	{
 		vtkConstrainedICPTransform *ICP = vtkConstrainedICPTransform::New();
-		ICP->SetSource(ptransSource->GetOutput());
-		ICP->SetTarget(ptransTarget->GetOutput());
+		ICP->SetSource(ptransSource->GetPolyDataOutput());
+		ICP->SetTarget(ptransTarget->GetPolyDataOutput());
 		ICP->CheckMeanDistanceOn();
 		ICP->SetMaximumMeanDistance(parms.MaxMeanDistance);
 		ICP->SetMaximumNumberOfIterations(parms.MaxIterations);
@@ -100,7 +101,7 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 		ICP->GetLandmarkTransform()->SetModeToRigidBody();
 		ICP->Update();		
 
-		vtkTransformPolyDataFilter *trans = vtkTransformPolyDataFilter::New();
+		vtkNew<vtkTransformFilter> trans;
 		trans->SetInputConnection(ptransmove->GetOutputPort());
 		trans->SetTransform(ICP);
 		trans->Update();
@@ -112,7 +113,7 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 			PDDiff->SetExcludeEdgePoints(true);
 
 			PDDiff->SetInputConnection(trans->GetOutputPort());
-			PDDiff->SetTargetData(ptransTarget->GetOutput());
+			PDDiff->SetTargetData(ptransTarget->GetPolyDataOutput());
 			PDDiff->Update();
 
 			parms.transformedSurface->DeepCopy(PDDiff->GetOutput());
@@ -120,16 +121,15 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 		}
 		else
 		{
-			parms.transformedSurface->DeepCopy(trans->GetOutput());
+			parms.transformedSurface->DeepCopy(trans->GetPolyDataOutput());
 		}
 		ICP->Delete();
-		trans->Delete();
 	}
 	else
 	{
 		vtkIterativeClosestPointTransform *ICP = vtkIterativeClosestPointTransform::New();
-		ICP->SetSource(ptransSource->GetOutput());
-		ICP->SetTarget(ptransTarget->GetOutput());
+		ICP->SetSource(ptransSource->GetPolyDataOutput());
+		ICP->SetTarget(ptransTarget->GetPolyDataOutput());
 		ICP->CheckMeanDistanceOn();
 		ICP->SetMaximumMeanDistance(parms.MaxMeanDistance);
 		ICP->SetMaximumNumberOfIterations(parms.MaxIterations);
@@ -138,7 +138,7 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 		ICP->GetLandmarkTransform()->SetModeToRigidBody();
 		ICP->Update();		
 
-		vtkTransformPolyDataFilter *trans = vtkTransformPolyDataFilter::New();
+		vtkNew<vtkTransformFilter> trans;
 		trans->SetInputConnection(ptransmove->GetOutputPort());
 		trans->SetTransform(ICP);
 		trans->Update();
@@ -149,7 +149,7 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 			PDDiff->SetSignedDistance(parms.SignedDistance);
 
 			PDDiff->SetInputConnection(trans->GetOutputPort());
-			PDDiff->SetTargetData(ptransTarget->GetOutput());
+			PDDiff->SetTargetData(ptransTarget->GetPolyDataOutput());
 			PDDiff->Update();
 
 			parms.transformedSurface->DeepCopy(PDDiff->GetOutput());
@@ -157,16 +157,12 @@ void CProcess3DData::DoICP(CICPParameters& parms)
 		}
 		else
 		{
-			parms.transformedSurface->DeepCopy(trans->GetOutput());
+			parms.transformedSurface->DeepCopy(trans->GetPolyDataOutput());
 		}
 		ICP->Delete();
-		trans->Delete();
 	}
-	ptransTarget->Delete();
 	targetTrans->Delete();
-	ptransSource->Delete();
 	sourceTrans->Delete();
-	ptransmove->Delete();
 	moveTrans->Delete();
 }
 

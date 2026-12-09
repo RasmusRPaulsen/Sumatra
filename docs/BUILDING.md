@@ -62,6 +62,15 @@ The program is `build/release/src/app/Sumatra.exe` (`Sumatra` on Linux). The bui
 copies the settings file and, on Windows, the Qt and VTK DLLs next to it, so it can be
 run directly.
 
+Run the automated tests with:
+
+```
+ctest --preset release
+```
+
+They load a test mesh, run the main operations on it without opening a window and
+check the results (`tests/test_scene.cpp`). They also run on GitHub for every push.
+
 Visual Studio, VS Code (CMake Tools extension), CLion and Qt Creator all read
 `CMakePresets.json`: open the folder and choose the *Release* or *Debug* preset.
 
@@ -83,6 +92,7 @@ the GitHub workflow (`.github/workflows/build.yml`), which shows the steps.
 | CMake variable                 | Default  | Meaning                                         |
 |--------------------------------|----------|-------------------------------------------------|
 | `SUMATRA_WARNINGS_AS_ERRORS`   | `OFF`    | Treat compiler warnings as errors               |
+| `SUMATRA_BUILD_TESTS`          | `ON`     | Build the automated tests                       |
 | `SUMATRA_GEL_VERSION`          | `v0.8.2` | GEL git tag to download                         |
 | `FETCHCONTENT_SOURCE_DIR_GEL`  |          | Use a local GEL checkout instead of downloading |
 

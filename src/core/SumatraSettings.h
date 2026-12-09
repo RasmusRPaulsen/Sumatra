@@ -17,13 +17,19 @@ class CSumatraSettings
 		//! Destructor
 		virtual ~CSumatraSettings();
 
+		//! Read SumatraSettings.json next to the executable.
+		/** Returns false if the file is missing or invalid; the defaults are then
+		    used and LastError() says what went wrong. */
 		bool ReadSettings();
+
+		//! Description of the last error from ReadSettings()
+		QString LastError() const { return mLastError; }
 
 		//! Get next color
 		/** \param range1 if this is true, each component will be scaled to 0-1*/
 		void GetNextColor(double* col, bool range1 = true);
 
-		double mBackgroundColor[3];
+		double mBackgroundColor[3] = {0.5, 0.5, 0.5};
 
 		int mColorbarType = 0;
 
@@ -39,6 +45,8 @@ class CSumatraSettings
 		std::vector<vtkColor3ub> mColors;
 
 		QString mTest;
+
+		QString mLastError;
 };
 
 #endif
