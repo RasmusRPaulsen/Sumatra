@@ -152,7 +152,7 @@ int main()
     const double down[3] = { 0, -1, 0 };
     check(near(direction, down), "top view looks down the y-axis");
 
-    const std::string cameraFile = dir + "/test_camera.suc";
+    const std::string cameraFile = dir + "/test_camera.json";
     check(scene.SaveCamera(cameraFile), "save camera");
     double savedPosition[3];
     camera->GetPosition(savedPosition);
@@ -163,8 +163,18 @@ int main()
     check(near(savedPosition, loadedPosition), "loaded camera is at the saved position");
 
     messages.clear();
-    check(!scene.LoadCamera(dir + "/does_not_exist.suc") && messages.size() == 1,
+    check(!scene.LoadCamera(dir + "/does_not_exist.json") && messages.size() == 1,
         "loading a missing camera file is reported");
+
+    {
+        QFile notCamera(QString::fromStdString(dir + "/not_a_camera.json"));
+        notCamera.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        notCamera.write("{ \"PointSize\": 7 }");
+        notCamera.close();
+    }
+    messages.clear();
+    check(!scene.LoadCamera(dir + "/not_a_camera.json") && messages.size() == 1,
+        "a JSON file that is not a camera is rejected");
 
     // --- Mirror, close holes, merge -----------------------------------------
     const int beforeMirror = scene.GetNumberOfSurfaces();

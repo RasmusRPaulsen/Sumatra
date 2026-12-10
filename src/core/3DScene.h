@@ -314,10 +314,11 @@ class C3DScene
 		//! Look at the scene from the given direction (camera at focal point + direction) and fit the scene in view
 		void SetCameraView(double dx, double dy, double dz, double upx, double upy, double upz);
 
-		//! Save the camera (position, focal point, view angle, view up, clipping range) as a Sumatra camera file (.suc)
+		//! Save the camera as a JSON file: position, focal point, view up, view angle,
+		//! clipping range and parallel projection
 		bool SaveCamera(const std::string& fname) const;
 
-		//! Load a camera saved with SaveCamera
+		//! Load a camera saved with SaveCamera (problems are reported to the message handler)
 		bool LoadCamera(const std::string& fname);
 
 		//! Pick a point and return description

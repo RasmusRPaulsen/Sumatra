@@ -13,7 +13,7 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 - Features from the original (MFC) Sumatra:
   - File: save screenshot (PNG, JPEG, BMP, TIFF), close all, exit.
   - View: camera views (front, back, left, right, top, bottom, isometric),
-    saving and loading the camera (`.suc` files, compatible with the original Sumatra),
+    saving and loading the camera (as JSON),
     and continuous camera rotation.
   - Options: move objects with the mouse (also keys A and C), gradient background,
     and seven colour maps for scalars. The default colour map comes from

@@ -896,7 +896,7 @@ void MainWindow::saveScreenshot()
 void MainWindow::saveCamera()
 {
     const QString fileName = QFileDialog::getSaveFileName(this, tr("Save camera"), QString(),
-        tr("Sumatra camera (*.suc);;All files (*.*)"));
+        tr("Sumatra camera (*.json);;All files (*.*)"));
     if (fileName.isEmpty())
         return;
 
@@ -907,7 +907,7 @@ void MainWindow::saveCamera()
 void MainWindow::loadCamera()
 {
     const QString fileName = QFileDialog::getOpenFileName(this, tr("Load camera"), QString(),
-        tr("Sumatra camera (*.suc);;All files (*.*)"));
+        tr("Sumatra camera (*.json);;All files (*.*)"));
     if (fileName.isEmpty())
         return;
 

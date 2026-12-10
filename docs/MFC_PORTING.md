@@ -52,7 +52,7 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 | Surface values              | Missing    | M      |     2     | Window with the scalar value(s) of the picked point |
 | Rotate camera               | Done       | S      |      1    | Continuous rotation |
 | Camera: front, back, left, right, top, bottom, isometric | Done    | S | 2 | Same directions as MFC |
-| Camera: save / load (.suc)  | Done       | S      |      3    | Same file format as MFC, so old camera files work |
+| Camera: save / load         | Done       | S      |      3    | Saved as JSON (the MFC `.suc` format was dropped) |
 | Animate modes               | Logic only | M      |      3    | `C3DScene::Animate`; dialog: amplitude, steps per cycle, behaviour, create movie, hide other surfaces |
 
 ## Options

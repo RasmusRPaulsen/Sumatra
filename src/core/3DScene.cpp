@@ -1,5 +1,10 @@
 #include "3DScene.h"
 #include <fstream>
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <iostream>
 
 //#include "CompatibilityFunctions.h"
@@ -2899,50 +2904,84 @@ void C3DScene::SetCameraView(double dx, double dy, double dz, double upx, double
 	m_Renderer->ResetCamera();
 }
 
+namespace
+{
+QJsonArray ToJson(const double* v, int n)
+{
+	QJsonArray a;
+	for (int i = 0; i < n; i++)
+		a.append(v[i]);
+	return a;
+}
+
+bool FromJson(const QJsonValue& value, double* v, int n)
+{
+	const QJsonArray a = value.toArray();
+	if (a.size() != n)
+		return false;
+	for (int i = 0; i < n; i++)
+	{
+		if (!a[i].isDouble())
+			return false;
+		v[i] = a[i].toDouble();
+	}
+	return true;
+}
+} // namespace
+
 bool C3DScene::SaveCamera(const std::string& fname) const
 {
 	vtkCamera* cam = m_Renderer->GetActiveCamera();
-	double pos[3], focal[3], up[3], clip[2];
-	cam->GetPosition(pos);
-	cam->GetFocalPoint(focal);
-	cam->GetViewUp(up);
-	cam->GetClippingRange(clip);
+	QJsonObject json;
+	json["format"] = "Sumatra camera";
+	json["version"] = 1;
+	json["position"] = ToJson(cam->GetPosition(), 3);
+	json["focalPoint"] = ToJson(cam->GetFocalPoint(), 3);
+	json["viewUp"] = ToJson(cam->GetViewUp(), 3);
+	json["viewAngle"] = cam->GetViewAngle();
+	json["clippingRange"] = ToJson(cam->GetClippingRange(), 2);
+	json["parallelProjection"] = cam->GetParallelProjection() != 0;
+	json["parallelScale"] = cam->GetParallelScale();
 
-	// Same format as the original Sumatra camera files
-	std::ofstream ost(fname.c_str());
-	if (!ost)
+	QFile file(QString::fromStdString(fname));
+	if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
 		return false;
-	ost.precision(17);
-	ost << pos[0] << " " << pos[1] << " " << pos[2] << "\n";
-	ost << focal[0] << " " << focal[1] << " " << focal[2] << "\n";
-	ost << cam->GetViewAngle() << "\n";
-	ost << up[0] << " " << up[1] << " " << up[2] << "\n";
-	ost << clip[0] << " " << clip[1] << "\n";
-	return static_cast<bool>(ost);
+	return file.write(QJsonDocument(json).toJson()) > 0;
 }
 
 bool C3DScene::LoadCamera(const std::string& fname)
 {
-	std::ifstream ist(fname.c_str());
-	if (!ist)
+	QFile file(QString::fromStdString(fname));
+	if (!file.open(QIODevice::ReadOnly))
 	{
 		ReportWarning("Could not open camera file " + fname);
 		return false;
 	}
-	double pos[3], focal[3], angle, up[3], clip[2];
-	ist >> pos[0] >> pos[1] >> pos[2] >> focal[0] >> focal[1] >> focal[2] >> angle
-		>> up[0] >> up[1] >> up[2] >> clip[0] >> clip[1];
-	if (ist.fail())
+	QJsonParseError error;
+	const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &error);
+	const QJsonObject json = doc.object();
+
+	double pos[3], focal[3], up[3], clip[2];
+	if (doc.isNull() || json["format"].toString() != "Sumatra camera" ||
+		!FromJson(json["position"], pos, 3) || !FromJson(json["focalPoint"], focal, 3) ||
+		!FromJson(json["viewUp"], up, 3) || !json["viewAngle"].isDouble())
 	{
 		ReportWarning("Not a valid Sumatra camera file: " + fname);
 		return false;
 	}
+
 	vtkCamera* cam = m_Renderer->GetActiveCamera();
 	cam->SetPosition(pos);
 	cam->SetFocalPoint(focal);
-	cam->SetViewAngle(angle);
 	cam->SetViewUp(up);
-	cam->SetClippingRange(clip);
+	cam->SetViewAngle(json["viewAngle"].toDouble());
+	cam->SetParallelProjection(json["parallelProjection"].toBool(false));
+	if (json["parallelScale"].isDouble())
+		cam->SetParallelScale(json["parallelScale"].toDouble());
+	if (FromJson(json["clippingRange"], clip, 2))
+		cam->SetClippingRange(clip);
+	else
+		m_Renderer->ResetCameraClippingRange();
 	return true;
 }
 
