@@ -53,7 +53,7 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 | Rotate camera               | Done       | S      |      1    | Continuous rotation |
 | Camera: front, back, left, right, top, bottom, isometric | Done    | S | 2 | Same directions as MFC |
 | Camera: save / load         | Done       | S      |      3    | Saved as JSON (the MFC `.suc` format was dropped) |
-| Animate modes               | Logic only | M      |      3    | `C3DScene::Animate`; dialog: amplitude, steps per cycle, behaviour, create movie, hide other surfaces |
+| Animate modes               | Done       | M      |      3    | View > Animate: amplitude, steps per cycle, six behaviours, hide other objects; "create movie" now saves one cycle as numbered PNG frames (make a video with e.g. `ffmpeg -i frame_%04d.png`) |
 
 ## Options
 
@@ -81,7 +81,7 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 | Normals: calculate          | Done       |        |          | |
 | Normals: visualise          | Done       |        |          | MFC dialog had options (e.g. flipped normals); Qt uses defaults |
 | Normals: create from camera | Done       | S      |   3       | |
-| Normals: PCA normals        | Stub       | L      |    3      | For point clouds; needs porting of the PCA normal code |
+| Normals: PCA normals        | Done       | L      |    3      | Process > PCA normals, with VTK's `vtkPCANormalEstimation` instead of the dropped MRF code: neighbours per normal; orientation consistent (pointing outwards), towards the camera, or none; flip; show as lines. Needs VTK's FiltersPoints module |
 | Compare (surface distance)  | Done       | M      |     1     | Options: signed, exclude edge points, replace source |
 | ICP (align two surfaces)    | Done       | M      |      1    | `DoICPAlignment` |
 | Flip object                 | Done       | S      |      2    | Mirror in x; named "Mirror object" |
@@ -92,7 +92,7 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 | Close holes                 | Done       | S      |     1     | |
 | Find closest points         | Done       | M      |     1     | |
 | Merge points (two objects)  | Done       | M      |    1      | `DoMerge` |
-| Projecting: surface on surface | Logic only | M   |    3      | Options: signed, create displacement |
+| Projecting: surface on surface | Done     | M      |    3      | Process > Project surface; optional displacement object to use with Animate |
 | Surface reconstruction: MRF | Stub       | L      |    -      | Needs porting of the MRF reconstruction code |
 | Random point resampling     | Done       | M      |    2      | Process > Point clouds |
 | Point cloud subsampling     | Done       | M      |    2      | Process > Point clouds |

@@ -1,5 +1,6 @@
 add_library(sumatra_core STATIC
     3DScene.cpp
+    AnimationFunction.cpp
     Process3DData.cpp
     SumatraSettings.cpp
     SurfaceProperties.cpp)

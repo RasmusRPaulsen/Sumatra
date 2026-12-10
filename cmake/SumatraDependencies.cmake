@@ -13,7 +13,7 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets OpenGLWidgets)
 set(SUMATRA_VTK_MODULES
     CommonCore CommonDataModel CommonExecutionModel CommonMath CommonMisc
     CommonSystem CommonTransforms
-    FiltersCore FiltersGeneral FiltersModeling FiltersSources
+    FiltersCore FiltersGeneral FiltersModeling FiltersPoints FiltersSources
     IOCore IOExport IOGeometry IOImage IOImport IOLegacy IOPLY IOXML IOXMLParser
     InteractionStyle InteractionWidgets
     RenderingAnnotation RenderingContextOpenGL2 RenderingCore RenderingFreeType

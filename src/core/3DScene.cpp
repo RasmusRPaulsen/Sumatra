@@ -23,6 +23,9 @@
 //#include "MRFSurfaceReconstruction.h"
 #include "GELRemeshing.h"
 #include "vtkPolyDataPCANormals.h"
+#include <vtkPCANormalEstimation.h>
+#include <vtkFloatArray.h>
+#include <vtkMatrix4x4.h>
 #include "vtkPolyDataOrientNormalsByVoting.h"
 #include <vtkCamera.h>
 #include <vtkActor.h>
@@ -3135,37 +3138,6 @@ void C3DScene::RemoveScalars( unsigned int id )
 	m_Surfaces[id]->SetScalarRange(range);
 }
 
-void C3DScene::CalculatePCANormalsParameters( unsigned int SourceID, double RadiusFactor,  
-											 double &ManualNormalRadius, double &ManualPlaneDist, 
-											 int &ManualMinCliqueSize, double &CliqueNeigDist )
-{
-	if (SourceID >= m_Surfaces.size())
-	{
-		ReportWarning("Selected object not valid!");
-		return;
-	}
-
-	//CMRFSurfaceReconstruction::CParms parms;
-	//parms.SetInputType(1);
-	//parms.EstimateNormals = true;
-	//parms.WriteLevel = 0;
-
-	//parms.AdaptiveParameters = true;
-	//parms.NormalRadiusFactor = RadiusFactor;
-
-	//std::string msg;
-	//CMRFSurfaceReconstruction MRFSurface;
-	//bool result = MRFSurface.AdaptiveParameters(m_Surfaces[SourceID]->m_polyData, parms);
-	//if (!result)
-	//{
-	//	// TODO: Update QMessageBox::information(this, "Warning","Could not compute adaptive parameters");
-	//}
-	//ManualNormalRadius = parms.NormalRadius;
-	//ManualPlaneDist = parms.MaxPlaneDistance;
-	//ManualMinCliqueSize = parms.MinCliqueSize;
-	//CliqueNeigDist = parms.CliqueNeighbourDistance;
-}
-
 bool C3DScene::ComputeAverageEdgelengths(unsigned int SourceID, double & avgL)
 {
 	if (SourceID >= m_Surfaces.size())
@@ -3181,99 +3153,112 @@ bool C3DScene::ComputeAverageEdgelengths(unsigned int SourceID, double & avgL)
 	return true;
 }
 
-void C3DScene::CalculatePCANormals( unsigned int SourceID, bool ReplaceSurface, bool ConComp, bool KeepLargestClique,
-								   bool UseOrgNormals, bool VisNormals, int AdaptiveOrManual, double RadiusFactor, 
-								   double PointsPerNormal, double ManualNormalRadius, double ManualPlaneDist, 
-								   int ManualMinCliqueSize, double CliqueNeigDist )
+bool C3DScene::CalculatePCANormals(unsigned int SourceID, bool ReplaceSurface, int Neighbours,
+	NormalOrientation Orientation, bool FlipNormals)
 {
 	if (SourceID >= m_Surfaces.size())
 	{
 		ReportWarning("Selected object not valid!");
-		return;
+		return false;
+	}
+	vtkPolyData* input = m_Surfaces[SourceID]->m_polyData;
+	const vtkIdType N = input->GetNumberOfPoints();
+	if (N < 3 || Neighbours < 3)
+	{
+		ReportWarning("PCA normals need at least 3 points and 3 neighbours");
+		return false;
 	}
 
-	//vtkTransform *sourceTrans = vtkTransform::New();
-	//sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
+	vtkNew<vtkPCANormalEstimation> pca;
+	pca->SetInputData(input);
+	pca->SetSearchModeToKNN();
+	pca->SetSampleSize(static_cast<int>(std::min<vtkIdType>(Neighbours, N)));
+	if (Orientation == NormalOrientation::Consistent)
+		pca->SetNormalOrientationToGraphTraversal();
+	else if (Orientation == NormalOrientation::TowardsCamera)
+	{
+		// The camera position in the object's own coordinates
+		double cam[4] = { 0, 0, 0, 1 };
+		m_Renderer->GetActiveCamera()->GetPosition(cam);
+		vtkNew<vtkMatrix4x4> inv;
+		vtkMatrix4x4::Invert(m_Surfaces[SourceID]->m_actor->GetMatrix(), inv);
+		inv->MultiplyPoint(cam, cam);
+		pca->SetNormalOrientationToPoint();
+		pca->SetOrientationPoint(cam[0], cam[1], cam[2]);
+	}
+	else
+		pca->SetNormalOrientationToAsComputed();
+	pca->Update();
 
-	//vtkTransformPolyDataFilter *ptransSource = vtkTransformPolyDataFilter::New();
-	//ptransSource->SetInputData(m_Surfaces[SourceID]->m_polyData);
-	//ptransSource->SetTransform(sourceTrans);
-	//ptransSource->Update();
+	vtkDataArray* pcaNormals = pca->GetOutput()->GetPointData()->GetNormals();
+	if (!pcaNormals || pcaNormals->GetNumberOfTuples() != N)
+	{
+		ReportWarning("Could not compute PCA normals");
+		return false;
+	}
 
+	vtkNew<vtkFloatArray> normals;
+	normals->DeepCopy(pcaNormals);
+	normals->SetName("Normals");
 
-	//CMRFSurfaceReconstruction::CParms parms;
-	//parms.SetInputType(1);
-	//parms.EstimateNormals = true;
-	//parms.ConnectedComponentAnalysis = ConComp;
-	//parms.LargestCliqueOnly = KeepLargestClique;
-	//parms.UseReferenceNormalsInVoting = UseOrgNormals;
-	//parms.WriteLevel = 0;
+	bool flip = FlipNormals;
+	if (Orientation == NormalOrientation::Consistent)
+	{
+		// The traversal gives a consistent but arbitrary sign: make the normals point
+		// away from the centre on average (outwards for closed shapes)
+		double c[3] = { 0, 0, 0 };
+		for (vtkIdType i = 0; i < N; i++)
+		{
+			double p[3];
+			input->GetPoint(i, p);
+			c[0] += p[0] / N; c[1] += p[1] / N; c[2] += p[2] / N;
+		}
+		double sum = 0;
+		for (vtkIdType i = 0; i < N; i++)
+		{
+			double p[3], n[3];
+			input->GetPoint(i, p);
+			normals->GetTuple(i, n);
+			sum += n[0] * (p[0] - c[0]) + n[1] * (p[1] - c[1]) + n[2] * (p[2] - c[2]);
+		}
+		if (sum < 0)
+			flip = !flip;
+	}
+	if (flip)
+	{
+		for (vtkIdType i = 0; i < N; i++)
+		{
+			double n[3];
+			normals->GetTuple(i, n);
+			normals->SetTuple3(i, -n[0], -n[1], -n[2]);
+		}
+	}
 
+	vtkNew<vtkPolyData> result;
+	result->DeepCopy(input);
+	result->GetPointData()->SetNormals(normals);
 
-	//if (AdaptiveOrManual == 0)
-	//{
-	//	// Adaptive parameters
-	//	parms.AdaptiveParameters = true;
-	//	parms.NormalRadiusFactor = RadiusFactor;
-	//	parms.NormalSearchMode = 0;
-	//	if (PointsPerNormal > 0)
-	//	{
-	//		parms.NormalSearchMode = 1;
-	//		parms.NormalPointsPerNormal	 = PointsPerNormal;
-	//	}
-	//}
-	//else
-	//{
-	//	// Manual parameters
-	//	parms.AdaptiveParameters = false;
-	//	parms.NormalRadius = ManualNormalRadius;
-	//	parms.NormalSearchMode = 0;
-	//	if (PointsPerNormal > 0)
-	//	{
-	//		parms.NormalSearchMode = 1;
-	//		parms.NormalPointsPerNormal	 = PointsPerNormal;
-	//	}
-	//	parms.MinCliqueSize = ManualMinCliqueSize;
-	//	parms.MaxPlaneDistance = ManualPlaneDist;
-	//	parms.CliqueNeighbourDistance = CliqueNeigDist;
-	//}
+	if (ReplaceSurface)
+	{
+		m_Surfaces[SourceID]->m_polyData->DeepCopy(result);
+		m_Surfaces[SourceID]->m_polyData->Modified();
+	}
+	else
+	{
+		// Like the other operations: the new object gets the source's transform baked in
+		vtkNew<vtkTransform> sourceTrans;
+		sourceTrans->SetMatrix(m_Surfaces[SourceID]->m_actor->GetMatrix());
+		vtkNew<vtkTransformFilter> transform;
+		transform->SetInputData(result);
+		transform->SetTransform(sourceTrans);
+		transform->Update();
 
-	//std::string msg;
-	//CMRFSurfaceReconstruction MRFSurface;
-	//bool result = MRFSurface.OneShotComputePCANormals(parms,ptransSource->GetOutput(), msg);
-	//if (!result)
-	//{
-	//	// TODO: Update QMessageBox::information(this, "Warning",msg.c_str());
-	//}
-	//else
-	//{
-	//	if (ReplaceSurface)
-	//	{
-	//		m_Surfaces[SourceID]->m_polyData->DeepCopy(MRFSurface.GetNormalData());
-	//	}
-	//	else
-	//	{
-	//		std::string name = m_Surfaces[SourceID]->m_shortname + "_PCANormals";
-	//		CSurfaceProperties *surfProbs = new CSurfaceProperties(m_lookup, mSettings);
-	//		surfProbs->InitialiseSurface(MRFSurface.GetNormalData());
-	//		surfProbs->m_shortname = name;
-	//		AddSurfaceToRenderer(surfProbs);
-	//	}
-	//	if (VisNormals)
-	//	{
-	//		if (ReplaceSurface)
-	//		{
-	//			VisualiseNormals(SourceID, false);
-	//		}
-	//		else
-	//		{
-	//			VisualiseNormals(m_Surfaces.size()-1, false);
-	//		}
-	//	}
-	//}
-
-	//ptransSource->Delete();
-	//sourceTrans->Delete();
+		CSurfaceProperties* surfProbs = new CSurfaceProperties(m_lookup, mSettings);
+		surfProbs->InitialiseSurface(transform->GetPolyDataOutput());
+		surfProbs->m_shortname = m_Surfaces[SourceID]->m_shortname + "_PCANormals";
+		AddSurfaceToRenderer(surfProbs);
+	}
+	return true;
 }
 
 std::string C3DScene::PickPointAndGetText( double x, double y )

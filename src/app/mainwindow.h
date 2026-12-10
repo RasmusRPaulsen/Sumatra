@@ -6,6 +6,8 @@
 #include <QString>
 #include <QActionGroup>
 #include <QTimer>
+#include <memory>
+#include <vector>
 #include <QToolBar>
 #include "objectpropertiesdlg.h"
 #include "SumatraSettings.h"
@@ -53,6 +55,9 @@ private slots:
     void saveCamera();
     void loadCamera();
     void setRotateCamera(bool on);
+    void setAnimate(bool on);
+    void projectSurface();
+    void pcaNormals();
     void setColourMap(int num);
     void savePlane();
     void loadPlane();
@@ -145,6 +150,21 @@ private:
     class SurfaceValuesDlg* mSurfaceValuesDlg = nullptr;
 
     QTimer* mRotateTimer = nullptr;
+    QAction* animateAct;
+    QAction* projectSurfaceAct;
+    QAction* pcaNormalsAct;
+    //! Animate: timer, objects, weight function and frames being saved
+    QTimer* mAnimateTimer = nullptr;
+    struct Animation
+    {
+        unsigned int source = 0;
+        unsigned int displacement = 0;
+        unsigned int target = 0;
+        std::unique_ptr<class CAnimationFunction> function;
+        std::vector<unsigned int> hidden; //!< objects hidden while animating
+        QString frameFolder;              //!< empty: no frames saved
+        int frame = 0;
+    } mAnimation;
 };
 
 #endif // MAINWINDOW_H

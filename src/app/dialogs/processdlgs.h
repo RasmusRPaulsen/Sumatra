@@ -262,4 +262,63 @@ private:
     QPlainTextEdit* mText;
 };
 
+//! Move the source points onto the closest points of the target surface
+class ProjectSurfaceDlg : public TwoObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit ProjectSurfaceDlg(C3DScene* scene, QWidget* parent = nullptr);
+    bool createDisplacement() const;
+    bool replaceSource() const;
+
+private:
+    QCheckBox* mDisplacement;
+    QCheckBox* mReplace;
+};
+
+//! Animate a surface along a displacement object (for example a shape mode)
+class AnimateDlg : public TwoObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit AnimateDlg(C3DScene* scene, QWidget* parent = nullptr);
+    double amplitude() const;
+    int stepsPerCycle() const;
+    int behaviour() const; //!< CAnimationFunction::Type as int
+    bool hideOtherObjects() const;
+    QString frameFolder() const; //!< empty: do not save frames
+
+private:
+    QDoubleSpinBox* mAmplitude;
+    QSpinBox* mSteps;
+    QComboBox* mBehaviour;
+    QCheckBox* mHideOthers;
+    QCheckBox* mSaveFrames;
+    class QLineEdit* mFolder;
+};
+
+//! Estimate point normals with local PCA, mainly for point clouds
+class PCANormalsDlg : public OneObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit PCANormalsDlg(C3DScene* scene, QWidget* parent = nullptr);
+    int neighbours() const;
+    int orientation() const; //!< C3DScene::NormalOrientation as int
+    bool flipNormals() const;
+    bool showNormals() const;
+
+protected:
+    void updateForObject(int id) override;
+
+private:
+    QSpinBox* mNeighbours;
+    QComboBox* mOrientation;
+    QCheckBox* mFlip;
+    QCheckBox* mShow;
+};
+
 #endif // PROCESSDLGS_H

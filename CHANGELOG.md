@@ -28,6 +28,10 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
     and a toolbar; the toolbar and status bar can be hidden.
   - Process: scalar threshold, scalar filtering, random point resampling,
     point cloud subsampling, and remeshing.
+  - View: animate an object along a displacement object (for example a shape
+    mode), optionally saving one cycle as PNG frames.
+  - Process: PCA normals for point clouds (now with VTK's normal estimation,
+    oriented consistently), and projecting one surface onto another.
 - Keyboard shortcuts for open, save, undo and exit.
 - Each user has their own editable settings file (`~/.config/Sumatra` on Linux,
   `%LOCALAPPDATA%\Sumatra` on Windows), created from the defaults on first start.

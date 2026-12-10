@@ -6,6 +6,9 @@
 #include <QFontDatabase>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QFileDialog>
+#include <QLineEdit>
+#include <QDir>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -522,3 +525,113 @@ void SurfaceValuesDlg::updateText()
     else
         mText->setPlainText(QString::fromStdString(mScene->GetSurfaceValues(id)));
 }
+
+// ---------------------------------------------------------------------------
+// ProjectSurfaceDlg
+
+ProjectSurfaceDlg::ProjectSurfaceDlg(C3DScene* scene, QWidget* parent)
+    : TwoObjectDlg(scene, tr("Project surface"), tr("Source object:"), tr("Target surface:"), parent)
+{
+    setDescription(tr("Moves each point of the source to the closest point on the target surface. "
+        "The distances moved are stored as scalars."));
+    mDisplacement = new QCheckBox(tr("Create displacement object (for Animate)"));
+    mReplace = new QCheckBox(tr("Replace source with the result"));
+    form()->addRow(mDisplacement);
+    form()->addRow(mReplace);
+}
+
+bool ProjectSurfaceDlg::createDisplacement() const { return mDisplacement->isChecked(); }
+bool ProjectSurfaceDlg::replaceSource() const { return mReplace->isChecked(); }
+
+// ---------------------------------------------------------------------------
+// AnimateDlg
+
+AnimateDlg::AnimateDlg(C3DScene* scene, QWidget* parent)
+    : TwoObjectDlg(scene, tr("Animate"), tr("Source object:"), tr("Displacement object:"), parent)
+{
+    setDescription(tr("Shows the source moved by the displacement object times a weight that changes "
+        "over a cycle, for example to show a shape mode or the result of Project surface. "
+        "The two objects must have the same number of points. Choose Animate again to stop."));
+
+    mAmplitude = new QDoubleSpinBox;
+    mAmplitude->setDecimals(4);
+    mAmplitude->setRange(-1e6, 1e6);
+    mAmplitude->setValue(1);
+    form()->addRow(tr("Amplitude:"), mAmplitude);
+
+    mSteps = new QSpinBox;
+    mSteps->setRange(2, 10000);
+    mSteps->setValue(60);
+    form()->addRow(tr("Steps per cycle:"), mSteps);
+
+    mBehaviour = new QComboBox;
+    mBehaviour->addItems({ tr("Linear (-1 to 1)"), tr("Positive linear (0 to 1)"), tr("Triangle (0, 1, 0, -1, 0)"),
+        tr("Sine"), tr("Positive triangle (0, 1, 0)"), tr("Positive sine (0, 1, 0)") });
+    mBehaviour->setCurrentIndex(3);
+    form()->addRow(tr("Behaviour:"), mBehaviour);
+
+    mHideOthers = new QCheckBox(tr("Hide all other objects"));
+    mHideOthers->setChecked(true);
+    form()->addRow(mHideOthers);
+
+    mSaveFrames = new QCheckBox(tr("Save one cycle as PNG frames in:"));
+    mFolder = new QLineEdit(QDir::homePath() + QStringLiteral("/SumatraFrames"));
+    mFolder->setEnabled(false);
+    auto* browse = new QPushButton(tr("Browse..."));
+    browse->setEnabled(false);
+    connect(mSaveFrames, &QCheckBox::toggled, mFolder, &QWidget::setEnabled);
+    connect(mSaveFrames, &QCheckBox::toggled, browse, &QWidget::setEnabled);
+    connect(browse, &QPushButton::clicked, this, [this]() {
+        const QString dir = QFileDialog::getExistingDirectory(this, tr("Folder for the frames"), mFolder->text());
+        if (!dir.isEmpty())
+            mFolder->setText(dir);
+    });
+    auto* row = new QHBoxLayout;
+    row->addWidget(mFolder, 1);
+    row->addWidget(browse);
+    form()->addRow(mSaveFrames);
+    form()->addRow(row);
+}
+
+double AnimateDlg::amplitude() const { return mAmplitude->value(); }
+int AnimateDlg::stepsPerCycle() const { return mSteps->value(); }
+int AnimateDlg::behaviour() const { return mBehaviour->currentIndex(); }
+bool AnimateDlg::hideOtherObjects() const { return mHideOthers->isChecked(); }
+QString AnimateDlg::frameFolder() const { return mSaveFrames->isChecked() ? mFolder->text() : QString(); }
+
+// ---------------------------------------------------------------------------
+// PCANormalsDlg
+
+PCANormalsDlg::PCANormalsDlg(C3DScene* scene, QWidget* parent)
+    : OneObjectDlg(scene, tr("PCA normals"),
+        tr("Estimates a normal at each point from a plane fitted to its nearest neighbours. "
+           "Meant for point clouds; points, triangles and scalars are kept."), parent)
+{
+    mNeighbours = new QSpinBox;
+    mNeighbours->setRange(3, 1000);
+    mNeighbours->setValue(20);
+    mNeighbours->setToolTip(tr("More neighbours give smoother normals, fewer keep sharp details"));
+    form()->addRow(tr("Neighbours per normal:"), mNeighbours);
+
+    mOrientation = new QComboBox;
+    mOrientation->addItems({ tr("Consistent, pointing outwards"), tr("Towards the camera"),
+        tr("Not oriented (sign arbitrary)") });
+    form()->addRow(tr("Orientation:"), mOrientation);
+
+    mFlip = new QCheckBox(tr("Flip the normals"));
+    mShow = new QCheckBox(tr("Show the normals as lines"));
+    form()->addRow(mFlip);
+    form()->addRow(mShow);
+    finishLayout();
+}
+
+void PCANormalsDlg::updateForObject(int id)
+{
+    if (pointCount(id) < 3)
+        setValid(false, tr("The object has too few points."));
+}
+
+int PCANormalsDlg::neighbours() const { return mNeighbours->value(); }
+int PCANormalsDlg::orientation() const { return mOrientation->currentIndex(); }
+bool PCANormalsDlg::flipNormals() const { return mFlip->isChecked(); }
+bool PCANormalsDlg::showNormals() const { return mShow->isChecked(); }

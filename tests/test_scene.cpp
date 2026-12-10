@@ -4,6 +4,7 @@
 // Each check prints PASS/FAIL; the program returns the number of failures.
 
 #include "3DScene.h"
+#include "AnimationFunction.h"
 #include "Process3DData.h"
 #include "SumatraSettings.h"
 
@@ -21,6 +22,7 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <iostream>
@@ -42,6 +44,11 @@ vtkIdType polygons(C3DScene& scene, unsigned int id)
 {
     vtkPolyData* pd = scene.GetPolyData(id);
     return pd ? pd->GetNumberOfPolys() : -1;
+}
+
+bool near(double a, double b, double tol = 1e-9)
+{
+    return std::abs(a - b) <= tol;
 }
 
 bool near(const double* a, const double* b, double tol = 1e-6)
@@ -274,6 +281,92 @@ int main()
         "point cloud subsampling keeps the requested points");
 
     check(scene.GetSurfaceValues(withDistances).find("Min:") != std::string::npos, "surface values include scalar statistics");
+
+    // --- Priority 3: PCA normals, project surface, animate --------------------
+    // Fraction of the normals of a point cloud on a sphere around the origin that point outwards
+    auto outwardFraction = [&](unsigned int id) {
+        vtkPolyData* pd = scene.GetPolyData(id);
+        vtkDataArray* n = pd->GetPointData()->GetNormals();
+        if (!n || n->GetNumberOfTuples() != pd->GetNumberOfPoints())
+            return -1.0;
+        int out = 0;
+        for (vtkIdType i = 0; i < pd->GetNumberOfPoints(); i++)
+        {
+            double p[3], v[3];
+            pd->GetPoint(i, p);
+            n->GetTuple(i, v);
+            out += (p[0] * v[0] + p[1] * v[1] + p[2] * v[2]) > 0;
+        }
+        return double(out) / pd->GetNumberOfPoints();
+    };
+    scene.RemoveNormals(resampled);
+    check(scene.CalculatePCANormals(resampled, false, 15, C3DScene::NormalOrientation::Consistent, false) &&
+          scene.GetPolyData(scene.GetNumberOfSurfaces() - 1)->GetNumberOfPoints() == 500 &&
+          outwardFraction(scene.GetNumberOfSurfaces() - 1) > 0.98,
+        "PCA normals of a sphere point outwards");
+    check(scene.CalculatePCANormals(resampled, false, 15, C3DScene::NormalOrientation::Consistent, true) &&
+          outwardFraction(scene.GetNumberOfSurfaces() - 1) < 0.02,
+        "PCA normals can be flipped");
+
+    scene.SetCameraView(0, 0, 1, 0, 1, 0);
+    check(scene.CalculatePCANormals(resampled, false, 15, C3DScene::NormalOrientation::TowardsCamera, false),
+        "PCA normals towards the camera");
+    {
+        double cam[3];
+        scene.GetRenderer()->GetActiveCamera()->GetPosition(cam);
+        vtkPolyData* pd = scene.GetPolyData(scene.GetNumberOfSurfaces() - 1);
+        int towards = 0;
+        for (vtkIdType i = 0; i < pd->GetNumberOfPoints(); i++)
+        {
+            double p[3], v[3];
+            pd->GetPoint(i, p);
+            pd->GetPointData()->GetNormals()->GetTuple(i, v);
+            towards += ((cam[0] - p[0]) * v[0] + (cam[1] - p[1]) * v[1] + (cam[2] - p[2]) * v[2]) >= 0;
+        }
+        check(towards == pd->GetNumberOfPoints(), "every normal points towards the camera");
+    }
+
+    // Project the shifted sphere onto the original: all points end up on the original
+    const unsigned int beforeProjection = scene.GetNumberOfSurfaces();
+    scene.DoProjectSurface(shifted, fixedSphere, true, false);
+    check(scene.GetNumberOfSurfaces() == beforeProjection + 2, "project surface creates the result and the displacements");
+    const unsigned int projected = beforeProjection;
+    const unsigned int displacements = beforeProjection + 1;
+    {
+        vtkPolyData* pd = scene.GetPolyData(projected);
+        double maxDev = 0;
+        for (vtkIdType i = 0; i < pd->GetNumberOfPoints(); i++)
+        {
+            double p[3];
+            pd->GetPoint(i, p);
+            maxDev = std::max(maxDev, std::abs(std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]) - 0.5));
+        }
+        check(pd->GetNumberOfPoints() == scene.GetPolyData(shifted)->GetNumberOfPoints() && maxDev < 0.01,
+            "projected points lie on the target sphere");
+    }
+
+    // Animate the shifted sphere along the displacements: weight 1 gives the projected sphere
+    unsigned int animated = 100000000;
+    scene.Animate(shifted, displacements, animated, 0);
+    check(animated == scene.GetNumberOfSurfaces() - 1, "animate creates the animated object");
+    scene.Animate(shifted, displacements, animated, 1.0);
+    {
+        double a[3], b[3];
+        scene.GetPolyData(animated)->GetPoint(7, a);
+        scene.GetPolyData(projected)->GetPoint(7, b);
+        check(std::abs(a[0] - b[0]) + std::abs(a[1] - b[1]) + std::abs(a[2] - b[2]) < 1e-6,
+            "animating with weight 1 gives the projected surface");
+    }
+
+    {
+        CAnimationFunction tri(CAnimationFunction::Type::Triangle, 4, 2.0);
+        const double w0 = tri.next(), w1 = tri.next(), w2 = tri.next(), w3 = tri.next();
+        check(near(w0, 0) && near(w1, 2) && near(w2, 0) && near(w3, -2) && tri.cycleDone(),
+            "triangle animation: 0, A, 0, -A over one cycle");
+        CAnimationFunction psin(CAnimationFunction::Type::PositiveSine, 4);
+        const double s0 = psin.next(), s1 = psin.next(), s2 = psin.next();
+        check(near(s0, 0) && near(s1, 0.5) && near(s2, 1) && !psin.cycleDone(), "positive sine animation: 0 to 1");
+    }
 
     // --- Saving with the object transform -----------------------------------
     const std::string savedFile = dir + "/test_saved.vtp";

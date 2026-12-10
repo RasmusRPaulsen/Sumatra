@@ -152,11 +152,19 @@ class C3DScene
 		//! Remesh surface
 		void DoRemesh(unsigned int SourceID, bool ReplaceSurface, bool ScalarTargetLengths, double UniformTargetLength);
 
-		//! Calculate PCA normals
-		void CalculatePCANormals(unsigned int SourceID, bool ReplaceSurface, bool ConComp, bool KeepLargestClique, bool UseOrgNormals, bool VisNormals, int AdaptiveOrManual, double RadiusFactor, double PointsPerNormal, double ManualNormalRadius, double ManualPlaneDist, int ManualMinCliqueSize, double CliqueNeigDist);
+		//! How PCA normals are oriented
+		enum class NormalOrientation
+		{
+			Consistent,   //!< consistent over the cloud (graph traversal), pointing outwards on average
+			TowardsCamera, //!< each normal points towards the camera
+			AsComputed    //!< no orientation: the sign of each normal is arbitrary
+		};
 
-		//! Compute adaptive parameters for PCA normals
-		void CalculatePCANormalsParameters(unsigned int SourceID, double RadiusFactor,  double &ManualNormalRadius, double &ManualPlaneDist, int &ManualMinCliqueSize, double &CliqueNeigDist);
+		//! Estimate point normals with local PCA (vtkPCANormalEstimation), mainly for point clouds
+		/** \param Neighbours the number of nearest points used for each normal
+		    Points, cells and scalars are kept; only the normals are replaced. */
+		bool CalculatePCANormals(unsigned int SourceID, bool ReplaceSurface, int Neighbours,
+			NormalOrientation Orientation, bool FlipNormals);
 				
 		//! Compute the average edge lengths in a mesh
 		bool ComputeAverageEdgelengths(unsigned int SourceID, double &avgL);

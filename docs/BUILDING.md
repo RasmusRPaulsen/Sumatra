@@ -46,7 +46,8 @@ cd ..
 
 This downloads VTK 9.7, builds only the modules Sumatra uses with Qt support, and
 installs the result in `build/deps/release/install`. It takes 10-20 minutes and only
-needs repeating when the VTK version in `deps/CMakeLists.txt` changes.
+needs repeating when the VTK version or the list of VTK modules in `deps/CMakeLists.txt`
+changes.
 
 For Debug builds of Sumatra on Windows, also run the `debug` preset in `deps/`:
 Visual Studio cannot mix Debug and Release libraries.

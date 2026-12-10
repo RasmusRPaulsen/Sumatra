@@ -16,6 +16,8 @@
 #include <QUrl>
 #include <QStyle>
 
+#include <vtkActor.h>
+#include <vtkPolyData.h>
 #include <vtkRenderer.h>
 #include <vtkVersion.h>
 
@@ -33,6 +35,7 @@
 #include "SumatraSettings.h"
 #include "createprimitivedlg.h"
 #include "processdlgs.h"
+#include "AnimationFunction.h"
 #include "Process3DData.h"
 #include "SumatraVersion.h"
 
@@ -665,6 +668,19 @@ void MainWindow::createActions()
     closeHolesAct->setStatusTip(tr("Create a copy of an object with its holes closed"));
     connect(closeHolesAct, &QAction::triggered, this, &MainWindow::closeHoles);
 
+    animateAct = new QAction(tr("A&nimate..."), this);
+    animateAct->setCheckable(true);
+    animateAct->setStatusTip(tr("Animate an object along a displacement object (for example a shape mode)"));
+    connect(animateAct, &QAction::triggered, this, &MainWindow::setAnimate);
+
+    projectSurfaceAct = new QAction(tr("&Project surface..."), this);
+    projectSurfaceAct->setStatusTip(tr("Move the points of one object onto the surface of another"));
+    connect(projectSurfaceAct, &QAction::triggered, this, &MainWindow::projectSurface);
+
+    pcaNormalsAct = new QAction(tr("&PCA normals..."), this);
+    pcaNormalsAct->setStatusTip(tr("Estimate normals for a point cloud"));
+    connect(pcaNormalsAct, &QAction::triggered, this, &MainWindow::pcaNormals);
+
     normalsFromCameraAct = new QAction(tr("Normals from c&amera"), this);
     normalsFromCameraAct->setStatusTip(tr("Set the normals of an object to point towards the camera"));
     connect(normalsFromCameraAct, &QAction::triggered, this, &MainWindow::normalsFromCamera);
@@ -750,6 +766,7 @@ void MainWindow::createMenus()
     cameraMenu->addAction(saveCameraAct);
     cameraMenu->addAction(loadCameraAct);
     menu->addAction(rotateCameraAct);
+    menu->addAction(animateAct);
     menu->addSeparator();
     // Toolbar: the most used actions
     mToolBar = addToolBar(tr("Toolbar"));
@@ -800,6 +817,7 @@ void MainWindow::createMenus()
     menu->addAction(ProcessComputeNormalsAct);
     menu->addAction(visualizeNormalsAct);
     menu->addAction(normalsFromCameraAct);
+    menu->addAction(pcaNormalsAct);
     menu->addSeparator();
     menu->addAction(ProcessDecimateAct);
     menu->addAction(ProcessSubdivideAct);
@@ -821,6 +839,7 @@ void MainWindow::createMenus()
     menu->addAction(compareAct);
     menu->addAction(icpAct);
     menu->addAction(findClosestPointsAct);
+    menu->addAction(projectSurfaceAct);
     menu->addAction(mergePointsAct);
     menu->addAction(mergeAllSetsAct);
 
@@ -873,6 +892,9 @@ void MainWindow::updateEnabledActions()
     icpAct->setEnabled(twoObjects);
     findClosestPointsAct->setEnabled(twoObjects);
     mergePointsAct->setEnabled(twoObjects);
+    projectSurfaceAct->setEnabled(twoObjects);
+    animateAct->setEnabled(twoObjects || animateAct->isChecked());
+    pcaNormalsAct->setEnabled(anyObjects);
 
     // Plane operations need an active cut plane
     const bool planeActive = ui->sceneWidget->GetWidgetManipulateObject() != -1;
@@ -1214,4 +1236,130 @@ void MainWindow::remesh()
         return;
     busy([&]() { ui->sceneWidget->get3DScene()->DoRemesh(dlg.objectId(), dlg.replaceSource(), dlg.scalarTargetLengths(), dlg.targetLength()); });
     forceRendering();
+}
+
+void MainWindow::projectSurface()
+{
+    C3DScene* scene = ui->sceneWidget->get3DScene();
+    ProjectSurfaceDlg dlg(scene, this);
+    if (!dlg.exec())
+        return;
+    busy([&]() { scene->DoProjectSurface(dlg.sourceId(), dlg.targetId(), dlg.createDisplacement(), dlg.replaceSource()); });
+    if (mObjectPropsDlg)
+        mObjectPropsDlg->FullUpdate();
+    forceRendering();
+}
+
+void MainWindow::pcaNormals()
+{
+    C3DScene* scene = ui->sceneWidget->get3DScene();
+    PCANormalsDlg dlg(scene, this);
+    if (!dlg.exec())
+        return;
+    bool ok = false;
+    busy([&]() {
+        ok = scene->CalculatePCANormals(dlg.objectId(), dlg.replaceSource(), dlg.neighbours(),
+            static_cast<C3DScene::NormalOrientation>(dlg.orientation()), dlg.flipNormals());
+    });
+    if (ok && dlg.showNormals())
+        scene->VisualiseNormals(dlg.replaceSource() ? dlg.objectId() : scene->GetNumberOfSurfaces() - 1, false);
+    forceRendering();
+}
+
+void MainWindow::setAnimate(bool on)
+{
+    C3DScene* scene = ui->sceneWidget->get3DScene();
+    if (!on)
+    {
+        if (mAnimateTimer)
+            mAnimateTimer->stop();
+        for (unsigned int id : mAnimation.hidden)
+        {
+            if (id < static_cast<unsigned int>(scene->GetNumberOfSurfaces()))
+                scene->GetActor(id)->VisibilityOn();
+        }
+        mAnimation.hidden.clear();
+        if (!mAnimation.frameFolder.isEmpty() && mAnimation.frame > 0)
+        {
+            updateStatusBarMessage(tr("Saved %1 frames in %2").arg(mAnimation.frame)
+                .arg(QDir::toNativeSeparators(mAnimation.frameFolder)));
+        }
+        mAnimation.frameFolder.clear();
+        animateAct->setChecked(false);
+        forceRendering();
+        return;
+    }
+
+    AnimateDlg dlg(scene, this);
+    if (!dlg.exec())
+    {
+        animateAct->setChecked(false);
+        return;
+    }
+    vtkPolyData* source = scene->GetPolyData(dlg.sourceId());
+    vtkPolyData* displacement = scene->GetPolyData(dlg.targetId());
+    if (!source || !displacement || dlg.sourceId() == dlg.targetId() ||
+        source->GetNumberOfPoints() != displacement->GetNumberOfPoints())
+    {
+        QMessageBox::warning(this, tr("Animate"),
+            tr("The source and the displacement object must be different objects with the same number of points."));
+        animateAct->setChecked(false);
+        return;
+    }
+    mAnimation.frameFolder = dlg.frameFolder();
+    if (!mAnimation.frameFolder.isEmpty() && !QDir().mkpath(mAnimation.frameFolder))
+    {
+        QMessageBox::warning(this, tr("Animate"), tr("Could not create the folder %1").arg(mAnimation.frameFolder));
+        mAnimation.frameFolder.clear();
+        animateAct->setChecked(false);
+        return;
+    }
+
+    mAnimation.source = dlg.sourceId();
+    mAnimation.displacement = dlg.targetId();
+    mAnimation.target = 100000000; // Animate creates the animated object
+    scene->Animate(mAnimation.source, mAnimation.displacement, mAnimation.target, 0);
+    mAnimation.function = std::make_unique<CAnimationFunction>(
+        static_cast<CAnimationFunction::Type>(dlg.behaviour()), dlg.stepsPerCycle(), dlg.amplitude());
+    mAnimation.frame = 0;
+    mAnimation.hidden.clear();
+    if (dlg.hideOtherObjects())
+    {
+        for (int i = 0; i < scene->GetNumberOfSurfaces(); i++)
+        {
+            if (static_cast<unsigned int>(i) != mAnimation.target && scene->GetActor(i)->GetVisibility())
+            {
+                scene->GetActor(i)->VisibilityOff();
+                mAnimation.hidden.push_back(i);
+            }
+        }
+    }
+    if (mObjectPropsDlg)
+        mObjectPropsDlg->FullUpdate();
+
+    if (!mAnimateTimer)
+    {
+        mAnimateTimer = new QTimer(this);
+        connect(mAnimateTimer, &QTimer::timeout, this, [this]() {
+            C3DScene* scene = ui->sceneWidget->get3DScene();
+            // Stop if objects were closed meanwhile
+            const unsigned int n = scene->GetNumberOfSurfaces();
+            if (mAnimation.target >= n || mAnimation.source >= n || mAnimation.displacement >= n)
+            {
+                setAnimate(false);
+                return;
+            }
+            scene->Animate(mAnimation.source, mAnimation.displacement, mAnimation.target, mAnimation.function->next());
+            ui->sceneWidget->ForceRender();
+            if (!mAnimation.frameFolder.isEmpty())
+            {
+                const QString file = QStringLiteral("%1/frame_%2.png").arg(mAnimation.frameFolder)
+                    .arg(mAnimation.frame++, 4, 10, QLatin1Char('0'));
+                if (!ui->sceneWidget->SaveScreenshot(file.toStdString()) || mAnimation.function->cycleDone())
+                    setAnimate(false); // one cycle saved (or saving failed): stop
+            }
+        });
+    }
+    mAnimateTimer->start(1000 / 30);
+    updateStatusBarMessage(tr("Animating; choose View > Animate again to stop"));
 }

@@ -23,7 +23,7 @@ set(SUMATRA_VTK_VERSION "v9.7.2" CACHE STRING "VTK git tag to build")
 set(SUMATRA_VTK_MODULES
     CommonCore CommonDataModel CommonExecutionModel CommonMath CommonMisc
     CommonSystem CommonTransforms
-    FiltersCore FiltersGeneral FiltersModeling FiltersSources
+    FiltersCore FiltersGeneral FiltersModeling FiltersPoints FiltersSources
     IOCore IOExport IOGeometry IOImage IOImport IOLegacy IOPLY IOXML IOXMLParser
     InteractionStyle InteractionWidgets
     RenderingAnnotation RenderingContextOpenGL2 RenderingCore RenderingFreeType

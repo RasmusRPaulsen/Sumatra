@@ -39,7 +39,7 @@ target_link_libraries(sumatra_geometry
     PUBLIC
         VTK::CommonCore VTK::CommonDataModel VTK::CommonExecutionModel
         VTK::CommonMath VTK::CommonMisc VTK::CommonSystem VTK::CommonTransforms
-        VTK::FiltersCore VTK::FiltersGeneral VTK::FiltersModeling VTK::FiltersSources
+        VTK::FiltersCore VTK::FiltersGeneral VTK::FiltersModeling VTK::FiltersPoints VTK::FiltersSources
         VTK::IOCore VTK::IOGeometry VTK::IOImage VTK::IOImport VTK::IOLegacy
         VTK::IOPLY VTK::IOXML VTK::IOXMLParser
         VTK::RenderingCore
