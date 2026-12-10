@@ -12,6 +12,10 @@
 #include <QApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QActionGroup>
+#include <QLabel>
+#include <QStandardPaths>
+#include <QSettings>
 #include <QFileInfo>
 #include <QUrl>
 #include <QStyle>
@@ -306,15 +310,14 @@ void MainWindow::showOpenFileDialog()
     //std::string extFilt = "Surface File (*.vtk *.vtp *.stl *.txt *.ply);;All Files (*.*)";
     std::string extFilt = "Surface Files (*.vtk *.vtp *.stl *.ply *.obj *.wrl);;Raw X Y Z (*.txt *.dat *.pts *.txt *.bnd *.csv);;Landmarks (*.pp);;All Files (*.*)";
 
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open file"), "", tr(extFilt.c_str()));
-    //    "VTK Files (*.vtk) | STL Files (*.stl)");
+    // Start in the folder of the most recently opened file
+    const QStringList recent = readRecentFiles();
+    const QString startDir = recent.isEmpty() ? QString() : QFileInfo(recent.first()).absolutePath();
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open file"), startDir, tr(extFilt.c_str()));
 
     if (fileName != "")
     {
-        QFile file(fileName);
-        file.open(QIODevice::ReadOnly);
-
-        if (!file.exists())
+        if (!QFileInfo::exists(fileName))
             return;
 
         openFile(fileName);
@@ -323,7 +326,17 @@ void MainWindow::showOpenFileDialog()
 
 void MainWindow::openFile(const QString& fileName)
 {
+    const int before = ui->sceneWidget->get3DScene()->GetNumberOfSurfaces();
     ui->sceneWidget->OpenFile(fileName.toStdString());
+    if (ui->sceneWidget->get3DScene()->GetNumberOfSurfaces() > before)
+    {
+        QStringList files = readRecentFiles();
+        const QString path = QFileInfo(fileName).absoluteFilePath();
+        files.removeAll(path);
+        files.prepend(path);
+        writeRecentFiles(files.mid(0, MaxRecentFiles));
+        updateRecentFileActions();
+    }
     if (mObjectPropsDlg)
         mObjectPropsDlg->FullUpdate();
     updateStatusBarMessage(tr("Read: ") + fileName);
@@ -488,57 +501,57 @@ void MainWindow::updateStatusBarMessage(const QString& str)
 
 void MainWindow::createActions()
 {
-    openAct = new QAction(tr("&Open"), this);
+    openAct = new QAction(tr("&Open..."), this);
     //openAct->setShortcuts(QKeySequence::New);
     openAct->setStatusTip(tr("Open file"));
     connect(openAct, &QAction::triggered, this, &MainWindow::showOpenFileDialog);
 
-    saveFileAct = new QAction(tr("&Save"), this);
+    saveFileAct = new QAction(tr("&Save..."), this);
     //saveFileAct->setShortcuts(QKeySequence::New);
     saveFileAct->setStatusTip(tr("Save file"));
     connect(saveFileAct, &QAction::triggered, this, &MainWindow::showSaveFileDialog);
 
-    exportSceneAct = new QAction(tr("&Export scene"), this);
+    exportSceneAct = new QAction(tr("&Export scene..."), this);
     exportSceneAct->setStatusTip(tr("Export scene file"));
     connect(exportSceneAct, &QAction::triggered, this, &MainWindow::exportScene);
 
-    ProcessComputeNormalsAct = new QAction(tr("&Compute normals"), this);
+    ProcessComputeNormalsAct = new QAction(tr("&Compute..."), this);
     ProcessComputeNormalsAct->setStatusTip(tr("Compute surface normals"));
     connect(ProcessComputeNormalsAct, &QAction::triggered, this, &MainWindow::processComputeNormals);
 
-    ProcessDecimateAct = new QAction(tr("&Decimate"), this);
+    ProcessDecimateAct = new QAction(tr("&Decimate..."), this);
     ProcessDecimateAct->setStatusTip(tr("Decimate a mesh"));
     connect(ProcessDecimateAct, &QAction::triggered, this, &MainWindow::processDecimate);
 
-    ProcessSubdivideAct = new QAction(tr("&Subdivide"), this);
+    ProcessSubdivideAct = new QAction(tr("Su&bdivide..."), this);
     ProcessSubdivideAct->setStatusTip(tr("Subdivide a mesh"));
     connect(ProcessSubdivideAct, &QAction::triggered, this, &MainWindow::processSubdivide);
 
-    ProcessSmoothAct = new QAction(tr("&smooth"), this);
+    ProcessSmoothAct = new QAction(tr("&Smooth..."), this);
     ProcessSmoothAct->setStatusTip(tr("Smooth a mesh"));
     connect(ProcessSmoothAct, &QAction::triggered, this, &MainWindow::processSmooth);
 
-    visualizeNormalsAct = new QAction(tr("&Visualize normals"), this);
-    visualizeNormalsAct->setStatusTip(tr("Visualize normals"));
+    visualizeNormalsAct = new QAction(tr("Show as &lines"), this);
+    visualizeNormalsAct->setStatusTip(tr("Show the normals of an object as lines"));
     connect(visualizeNormalsAct, &QAction::triggered, this, &MainWindow::visualizeNormals);
 
-    visualizeFeatureEdgesAct = new QAction(tr("Visualize &Feature edges"), this);
-    visualizeFeatureEdgesAct->setStatusTip(tr("Visualize feature edges"));
+    visualizeFeatureEdgesAct = new QAction(tr("&Feature edges..."), this);
+    visualizeFeatureEdgesAct->setStatusTip(tr("Show the feature edges of an object"));
     connect(visualizeFeatureEdgesAct, &QAction::triggered, this, &MainWindow::visualizeFeatureEdges);
 
-    computeConnectivityAct = new QAction(tr("Compute &connectivity"), this);
+    computeConnectivityAct = new QAction(tr("&Connectivity..."), this);
     computeConnectivityAct->setStatusTip(tr("Compute mesh connectivity"));
     connect(computeConnectivityAct, &QAction::triggered, this, &MainWindow::computeConnectivity);
 
-    optionsObjectPropAct = new QAction(tr("Object &Properties"), this);
+    optionsObjectPropAct = new QAction(tr("Object &properties..."), this);
     optionsObjectPropAct->setStatusTip(tr("View and modify object properties"));
     connect(optionsObjectPropAct, &QAction::triggered, this, &MainWindow::showObjectProperties);
 
-    ChooseBackgroundColorAct = new QAction(tr("Choose &Bacground Color"), this);
-    ChooseBackgroundColorAct->setStatusTip(tr("Chooose background color"));
+    ChooseBackgroundColorAct = new QAction(tr("&Colour..."), this);
+    ChooseBackgroundColorAct->setStatusTip(tr("Choose the background colour"));
     connect(ChooseBackgroundColorAct, &QAction::triggered, this, &MainWindow::ChooseBackgroundColor);
 
-    CutWithPlaneAct = new QAction(tr("Cut With &Plane"), this);
+    CutWithPlaneAct = new QAction(tr("&Cut..."), this);
     CutWithPlaneAct->setCheckable(true);
     CutWithPlaneAct->setStatusTip(tr("Cut object with a plane"));
     connect(CutWithPlaneAct, &QAction::triggered, this, &MainWindow::CutWithPlane);
@@ -547,39 +560,42 @@ void MainWindow::createActions()
     undoManipulateAct->setStatusTip(tr("Undo cut with plane"));
     connect(undoManipulateAct, &QAction::triggered, this, &MainWindow::undoManipulate);
 
-    annotateWithSphereAct = new QAction(tr("Annotate with &Sphere"), this);
+    annotateWithSphereAct = new QAction(tr("&Annotate with sphere..."), this);
     annotateWithSphereAct->setCheckable(true);
     annotateWithSphereAct->setStatusTip(tr("Annotate with sphere"));
     connect(annotateWithSphereAct, &QAction::triggered, this, &MainWindow::annotateWithSphere);
 
-    setMarkerSphereValueAct = new QAction(tr("Set Marker Sphere &Value"), this);
+    setMarkerSphereValueAct = new QAction(tr("Set marker sphere &value..."), this);
     setMarkerSphereValueAct-> setStatusTip(tr("Set sphere marker value"));
     connect(setMarkerSphereValueAct, &QAction::triggered, this, &MainWindow::setMarkerSphereValue);
 
-    showAxesAct = new QAction(tr("Show &Axes"), this);
+    showAxesAct = new QAction(tr("&Axes"), this);
     showAxesAct->setCheckable(true);
     showAxesAct->setStatusTip(tr("Show coordinate axes"));
     connect(showAxesAct, &QAction::triggered, this, &MainWindow::showAxes);
 
-    showScalarBarAct = new QAction(tr("Show &Scalar Bar"), this);
+    showScalarBarAct = new QAction(tr("&Scalar bar"), this);
     showScalarBarAct->setCheckable(true);
-    showScalarBarAct->setStatusTip(tr("Show Scalar Bar"));
+    showScalarBarAct->setStatusTip(tr("Show the scalar bar"));
     connect(showScalarBarAct, &QAction::triggered, this, &MainWindow::showScalarBar);
 
-    createPrimitiveAct = new QAction(tr("Create &Primitive"), this);
+    createPrimitiveAct = new QAction(tr("Create &primitive..."), this);
     createPrimitiveAct->setStatusTip(tr("Create geometric primitive"));
     connect(createPrimitiveAct, &QAction::triggered, this, &MainWindow::createPrimitive);
 
     openAct->setShortcut(QKeySequence::Open);
     saveFileAct->setShortcut(QKeySequence::Save);
     undoManipulateAct->setShortcut(QKeySequence::Undo);
+    optionsObjectPropAct->setShortcut(Qt::CTRL | Qt::Key_P);
 
     closeAllAct = new QAction(tr("&Close all"), this);
     closeAllAct->setStatusTip(tr("Remove all objects from the scene"));
+    closeAllAct->setShortcut(Qt::CTRL | Qt::Key_W);
     connect(closeAllAct, &QAction::triggered, this, &MainWindow::closeAll);
 
-    saveScreenshotAct = new QAction(tr("Save Screens&hot..."), this);
+    saveScreenshotAct = new QAction(tr("Save screens&hot..."), this);
     saveScreenshotAct->setStatusTip(tr("Save the current view as an image"));
+    saveScreenshotAct->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_S);
     connect(saveScreenshotAct, &QAction::triggered, this, &MainWindow::saveScreenshot);
 
     exitAct = new QAction(tr("E&xit"), this);
@@ -606,11 +622,11 @@ void MainWindow::createActions()
         cameraViewActs.append(act);
     }
 
-    saveCameraAct = new QAction(tr("&Save camera..."), this);
+    saveCameraAct = new QAction(tr("&Save..."), this);
     saveCameraAct->setStatusTip(tr("Save the camera position to a file"));
     connect(saveCameraAct, &QAction::triggered, this, &MainWindow::saveCamera);
 
-    loadCameraAct = new QAction(tr("Lo&ad camera..."), this);
+    loadCameraAct = new QAction(tr("&Load..."), this);
     loadCameraAct->setStatusTip(tr("Load a saved camera position"));
     connect(loadCameraAct, &QAction::triggered, this, &MainWindow::loadCamera);
 
@@ -627,11 +643,44 @@ void MainWindow::createActions()
         forceRendering();
     });
 
-    actorInteractionAct = new QAction(tr("&Move objects with mouse"), this);
-    actorInteractionAct->setCheckable(true);
-    actorInteractionAct->setStatusTip(tr("The mouse moves the objects instead of the camera (keys A and C)"));
-    connect(actorInteractionAct, &QAction::toggled, ui->sceneWidget, &SceneWidget::SetActorInteraction);
-    connect(ui->sceneWidget, &SceneWidget::actorInteractionChanged, actorInteractionAct, &QAction::setChecked);
+    // Mouse mode: the mouse moves the camera or the objects (keys C and A)
+    mouseModeGroup = new QActionGroup(this);
+    mouseCameraAct = mouseModeGroup->addAction(tr("Move &camera"));
+    mouseCameraAct->setShortcut(Qt::Key_C);
+    mouseCameraAct->setStatusTip(tr("The mouse rotates, pans and zooms the camera (key C)"));
+    mouseObjectsAct = mouseModeGroup->addAction(tr("Move &objects"));
+    mouseObjectsAct->setShortcut(Qt::Key_A);
+    mouseObjectsAct->setStatusTip(tr("The mouse moves and rotates the object under it (key A)"));
+    for (QAction* act : mouseModeGroup->actions())
+        act->setCheckable(true);
+    mouseCameraAct->setChecked(true);
+    mouseCameraAct->setIconText(tr("Move camera"));
+    mouseObjectsAct->setIconText(tr("Move objects"));
+    connect(mouseObjectsAct, &QAction::toggled, ui->sceneWidget, &SceneWidget::SetActorInteraction);
+    connect(ui->sceneWidget, &SceneWidget::actorInteractionChanged, this, [this](bool actor) {
+        (actor ? mouseObjectsAct : mouseCameraAct)->setChecked(true);
+        mMouseModeLabel->setText(actor ? tr("Mouse: move objects") : tr("Mouse: move camera"));
+    });
+
+    resetViewAct = new QAction(tr("&Reset view"), this);
+    resetViewAct->setShortcut(Qt::Key_R);
+    resetViewAct->setStatusTip(tr("Show all objects (key R)"));
+    connect(resetViewAct, &QAction::triggered, this, [this]() {
+        ui->sceneWidget->get3DScene()->ResetCamera();
+        forceRendering();
+    });
+
+    mouseKeyboardHelpAct = new QAction(tr("&Mouse and keyboard..."), this);
+    mouseKeyboardHelpAct->setShortcut(QKeySequence::HelpContents);
+    connect(mouseKeyboardHelpAct, &QAction::triggered, this, &MainWindow::showMouseKeyboardHelp);
+
+    for (int i = 0; i < MaxRecentFiles; i++)
+    {
+        QAction* act = new QAction(this);
+        act->setVisible(false);
+        connect(act, &QAction::triggered, this, [this, act]() { openFile(act->data().toString()); });
+        recentFileActs.append(act);
+    }
 
     // Colour maps in the order of C3DScene::SetScalarLookupTableNum
     static const char* colourMaps[] = { QT_TR_NOOP("Rainbow"), QT_TR_NOOP("Blue-skin"), QT_TR_NOOP("Grey-blue"),
@@ -652,15 +701,15 @@ void MainWindow::createActions()
         forceRendering();
     });
 
-    savePlaneAct = new QAction(tr("Save p&lane..."), this);
+    savePlaneAct = new QAction(tr("&Save plane..."), this);
     savePlaneAct->setStatusTip(tr("Save the cut plane to a file"));
     connect(savePlaneAct, &QAction::triggered, this, &MainWindow::savePlane);
 
-    loadPlaneAct = new QAction(tr("Load pl&ane..."), this);
+    loadPlaneAct = new QAction(tr("&Load plane..."), this);
     loadPlaneAct->setStatusTip(tr("Load a saved cut plane"));
     connect(loadPlaneAct, &QAction::triggered, this, &MainWindow::loadPlane);
 
-    mirrorObjectAct = new QAction(tr("&Mirror object"), this);
+    mirrorObjectAct = new QAction(tr("&Mirror"), this);
     mirrorObjectAct->setStatusTip(tr("Create a mirrored copy of an object (in the x-direction)"));
     connect(mirrorObjectAct, &QAction::triggered, this, &MainWindow::mirrorObject);
 
@@ -677,11 +726,11 @@ void MainWindow::createActions()
     projectSurfaceAct->setStatusTip(tr("Move the points of one object onto the surface of another"));
     connect(projectSurfaceAct, &QAction::triggered, this, &MainWindow::projectSurface);
 
-    pcaNormalsAct = new QAction(tr("&PCA normals..."), this);
+    pcaNormalsAct = new QAction(tr("&PCA..."), this);
     pcaNormalsAct->setStatusTip(tr("Estimate normals for a point cloud"));
     connect(pcaNormalsAct, &QAction::triggered, this, &MainWindow::pcaNormals);
 
-    normalsFromCameraAct = new QAction(tr("Normals from c&amera"), this);
+    normalsFromCameraAct = new QAction(tr("From c&amera"), this);
     normalsFromCameraAct->setStatusTip(tr("Set the normals of an object to point towards the camera"));
     connect(normalsFromCameraAct, &QAction::triggered, this, &MainWindow::normalsFromCamera);
 
@@ -689,11 +738,11 @@ void MainWindow::createActions()
     surfaceValuesAct->setStatusTip(tr("Statistics of an object: points, cells and scalar values"));
     connect(surfaceValuesAct, &QAction::triggered, this, [this]() { showSurfaceValues(); });
 
-    scalarThresholdAct = new QAction(tr("Scalar &threshold..."), this);
+    scalarThresholdAct = new QAction(tr("&Threshold..."), this);
     scalarThresholdAct->setStatusTip(tr("Keep the points with scalar values in a range"));
     connect(scalarThresholdAct, &QAction::triggered, this, &MainWindow::scalarThreshold);
 
-    scalarFilteringAct = new QAction(tr("Scalar &filtering..."), this);
+    scalarFilteringAct = new QAction(tr("&Filtering..."), this);
     scalarFilteringAct->setStatusTip(tr("Smooth the scalar values"));
     connect(scalarFilteringAct, &QAction::triggered, this, &MainWindow::scalarFiltering);
 
@@ -701,7 +750,7 @@ void MainWindow::createActions()
     randomResampleAct->setStatusTip(tr("Create a point cloud with random points on a surface"));
     connect(randomResampleAct, &QAction::triggered, this, &MainWindow::randomResample);
 
-    subsampleAct = new QAction(tr("Point cloud &subsampling..."), this);
+    subsampleAct = new QAction(tr("&Subsampling..."), this);
     subsampleAct->setStatusTip(tr("Keep a random subset of the points"));
     connect(subsampleAct, &QAction::triggered, this, &MainWindow::subsamplePointCloud);
 
@@ -734,7 +783,7 @@ void MainWindow::createActions()
     mergePointsAct->setStatusTip(tr("Combine the points of two objects into a new point cloud"));
     connect(mergePointsAct, &QAction::triggered, this, &MainWindow::mergePoints);
 
-    mergeAllSetsAct = new QAction(tr("Merge all into &point cloud"), this);
+    mergeAllSetsAct = new QAction(tr("Merge all into p&oint cloud"), this);
     mergeAllSetsAct->setStatusTip(tr("Merge the points of all objects into one point cloud"));
     connect(mergeAllSetsAct, &QAction::triggered, this, &MainWindow::mergeAllSets);
 
@@ -745,8 +794,35 @@ void MainWindow::createActions()
 
 void MainWindow::createMenus()
 {
+    // Toolbar: the object windows and the mouse mode
+    mToolBar = addToolBar(tr("Toolbar"));
+    mToolBar->setObjectName(QStringLiteral("mainToolBar"));
+    mToolBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    openAct->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
+    saveFileAct->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
+    mToolBar->addAction(openAct);
+    mToolBar->addAction(saveFileAct);
+    mToolBar->addSeparator();
+    mToolBar->addAction(optionsObjectPropAct);
+    mToolBar->addAction(surfaceValuesAct);
+    mToolBar->addSeparator();
+    auto* mouseLabel = new QLabel(tr("Mouse:"));
+    mouseLabel->setContentsMargins(6, 0, 4, 0);
+    mToolBar->addWidget(mouseLabel);
+    mToolBar->addActions(mouseModeGroup->actions());
+    QAction* toolBarAct = mToolBar->toggleViewAction();
+    toolBarAct->setText(tr("&Toolbar"));
+
+    // File
     QMenu* menu = menuBar()->addMenu(tr("&File"));
     menu->addAction(openAct);
+    QMenu* recentMenu = menu->addMenu(tr("&Recent files"));
+    recentMenu->addActions(recentFileActs);
+    recentMenu->addSeparator();
+    clearRecentAct = recentMenu->addAction(tr("&Clear list"), this, [this]() {
+        writeRecentFiles({});
+        updateRecentFileActions();
+    });
     menu->addAction(saveFileAct);
     menu->addAction(exportSceneAct);
     menu->addAction(saveScreenshotAct);
@@ -755,96 +831,95 @@ void MainWindow::createMenus()
     menu->addSeparator();
     menu->addAction(exitAct);
 
+    // View: how the scene is shown; nothing here changes the objects
     menu = menuBar()->addMenu(tr("&View"));
+    menu->addAction(toolBarAct);
+    menu->addAction(showStatusBarAct);
     menu->addAction(showAxesAct);
     menu->addAction(showScalarBarAct);
-    menu->addAction(surfaceValuesAct);
+    menu->addSeparator();
+    QMenu* colourMenu = menu->addMenu(tr("Colour &map"));
+    colourMenu->addActions(colourMapGroup->actions());
+    QMenu* backgroundMenu = menu->addMenu(tr("&Background"));
+    backgroundMenu->addAction(ChooseBackgroundColorAct);
+    backgroundMenu->addAction(gradientBackgroundAct);
     menu->addSeparator();
     QMenu* cameraMenu = menu->addMenu(tr("&Camera"));
+    cameraMenu->addAction(resetViewAct);
+    cameraMenu->addSeparator();
     cameraMenu->addActions(cameraViewActs);
     cameraMenu->addSeparator();
     cameraMenu->addAction(saveCameraAct);
     cameraMenu->addAction(loadCameraAct);
     menu->addAction(rotateCameraAct);
     menu->addAction(animateAct);
-    menu->addSeparator();
-    // Toolbar: the most used actions
-    mToolBar = addToolBar(tr("Toolbar"));
-    mToolBar->setObjectName(QStringLiteral("mainToolBar"));
-    openAct->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
-    saveFileAct->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
-    mToolBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    mToolBar->addAction(openAct);
-    mToolBar->addAction(saveFileAct);
-    mToolBar->addSeparator();
-    mToolBar->addAction(optionsObjectPropAct);
-    mToolBar->addAction(surfaceValuesAct);
-    mToolBar->addSeparator();
-    mToolBar->addAction(actorInteractionAct);
-    mToolBar->addAction(CutWithPlaneAct);
-    mToolBar->addSeparator();
-    mToolBar->addActions(cameraViewActs);
-    QAction* toolBarAct = mToolBar->toggleViewAction();
-    toolBarAct->setText(tr("&Toolbar"));
-    menu->addAction(toolBarAct);
-    menu->addAction(showStatusBarAct);
 
-    menu = menuBar()->addMenu(tr("&Create"));
-    menu->addAction(createPrimitiveAct);
-
-    menu = menuBar()->addMenu(tr("&Options"));
+    // Object: look at, create and edit single objects
+    menu = menuBar()->addMenu(tr("&Object"));
     menu->addAction(optionsObjectPropAct);
-    menu->addAction(actorInteractionAct);
+    menu->addAction(surfaceValuesAct);
+    QMenu* mouseMenu = menu->addMenu(tr("Mo&use mode"));
+    mouseMenu->addActions(mouseModeGroup->actions());
     menu->addSeparator();
-    menu->addAction(ChooseBackgroundColorAct);
-    menu->addAction(gradientBackgroundAct);
-    QMenu* colourMenu = menu->addMenu(tr("Colour &map"));
-    colourMenu->addActions(colourMapGroup->actions());
+    menu->addAction(createPrimitiveAct);
+    menu->addAction(mirrorObjectAct);
     menu->addSeparator();
-    menu->addAction(openSettingsFolderAct);
-
-    menu = menuBar()->addMenu(tr("&Manipulate"));
-    menu->addAction(CutWithPlaneAct);
-    menu->addAction(flipPlaneAct);
-    menu->addAction(savePlaneAct);
-    menu->addAction(loadPlaneAct);
-    menu->addAction(undoManipulateAct);
+    QMenu* cutMenu = menu->addMenu(tr("Cut with &plane"));
+    cutMenu->addAction(CutWithPlaneAct);
+    cutMenu->addAction(flipPlaneAct);
+    cutMenu->addAction(savePlaneAct);
+    cutMenu->addAction(loadPlaneAct);
+    cutMenu->addSeparator();
+    cutMenu->addAction(undoManipulateAct);
     menu->addSeparator();
     menu->addAction(annotateWithSphereAct);
     menu->addAction(setMarkerSphereValueAct);
 
+    // Process: operations that change or create one object
     menu = menuBar()->addMenu(tr("&Process"));
-    menu->addAction(ProcessComputeNormalsAct);
-    menu->addAction(visualizeNormalsAct);
-    menu->addAction(normalsFromCameraAct);
-    menu->addAction(pcaNormalsAct);
-    menu->addSeparator();
-    menu->addAction(ProcessDecimateAct);
-    menu->addAction(ProcessSubdivideAct);
-    menu->addAction(ProcessSmoothAct);
-    menu->addAction(closeHolesAct);
-    menu->addAction(mirrorObjectAct);
-    menu->addAction(remeshAct);
-    menu->addSeparator();
-    QMenu* scalarsMenu = menu->addMenu(tr("Sca&lars"));
-    scalarsMenu->addAction(scalarThresholdAct);
-    scalarsMenu->addAction(scalarFilteringAct);
+    QMenu* normalsMenu = menu->addMenu(tr("&Normals"));
+    normalsMenu->addAction(ProcessComputeNormalsAct);
+    normalsMenu->addAction(pcaNormalsAct);
+    normalsMenu->addAction(normalsFromCameraAct);
+    normalsMenu->addSeparator();
+    normalsMenu->addAction(visualizeNormalsAct);
+    QMenu* meshMenu = menu->addMenu(tr("&Mesh"));
+    meshMenu->addAction(ProcessSmoothAct);
+    meshMenu->addAction(ProcessDecimateAct);
+    meshMenu->addAction(ProcessSubdivideAct);
+    meshMenu->addAction(remeshAct);
+    meshMenu->addAction(closeHolesAct);
     QMenu* pointsMenu = menu->addMenu(tr("Point clou&ds"));
     pointsMenu->addAction(randomResampleAct);
     pointsMenu->addAction(subsampleAct);
+    QMenu* scalarsMenu = menu->addMenu(tr("&Scalars"));
+    scalarsMenu->addAction(scalarThresholdAct);
+    scalarsMenu->addAction(scalarFilteringAct);
     menu->addSeparator();
     menu->addAction(visualizeFeatureEdgesAct);
     menu->addAction(computeConnectivityAct);
-    menu->addSeparator();
+
+    // Compare: operations on two or more objects
+    menu = menuBar()->addMenu(tr("&Compare"));
     menu->addAction(compareAct);
     menu->addAction(icpAct);
     menu->addAction(findClosestPointsAct);
     menu->addAction(projectSurfaceAct);
+    menu->addSeparator();
     menu->addAction(mergePointsAct);
     menu->addAction(mergeAllSetsAct);
 
     menu = menuBar()->addMenu(tr("&Help"));
+    menu->addAction(mouseKeyboardHelpAct);
+    menu->addAction(openSettingsFolderAct);
+    menu->addSeparator();
     menu->addAction(aboutAct);
+
+    // Status bar: the mouse mode is always shown on the right
+    mMouseModeLabel = new QLabel(tr("Mouse: move camera"));
+    statusBar()->addPermanentWidget(mMouseModeLabel);
+
+    updateRecentFileActions();
 
     // Colour map from the settings file
     int colourMap = mSettings->mColorbarType;
@@ -1362,4 +1437,78 @@ void MainWindow::setAnimate(bool on)
     }
     mAnimateTimer->start(1000 / 30);
     updateStatusBarMessage(tr("Animating; choose View > Animate again to stop"));
+}
+
+namespace
+{
+QString recentFilesPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
+        QStringLiteral("/Sumatra/RecentFiles.ini");
+}
+} // namespace
+
+QStringList MainWindow::readRecentFiles() const
+{
+    QSettings settings(recentFilesPath(), QSettings::IniFormat);
+    return settings.value(QStringLiteral("files")).toStringList();
+}
+
+void MainWindow::writeRecentFiles(const QStringList& files)
+{
+    QSettings settings(recentFilesPath(), QSettings::IniFormat);
+    settings.setValue(QStringLiteral("files"), files);
+}
+
+void MainWindow::updateRecentFileActions()
+{
+    const QStringList files = readRecentFiles();
+    for (int i = 0; i < recentFileActs.size(); i++)
+    {
+        QAction* act = recentFileActs[i];
+        act->setVisible(i < files.size());
+        if (i < files.size())
+        {
+            act->setText(QStringLiteral("&%1 %2").arg(i + 1 == 10 ? 0 : i + 1)
+                .arg(QFileInfo(files[i]).fileName()));
+            act->setData(files[i]);
+            act->setStatusTip(QDir::toNativeSeparators(files[i]));
+        }
+    }
+    clearRecentAct->setEnabled(!files.isEmpty());
+}
+
+void MainWindow::showMouseKeyboardHelp()
+{
+    QMessageBox box(this);
+    box.setWindowTitle(tr("Mouse and keyboard"));
+    box.setTextFormat(Qt::RichText);
+    box.setText(tr(
+        "<h3>Mouse</h3>"
+        "<table cellspacing='4'>"
+        "<tr><td><b>Left button</b></td><td>Rotate</td></tr>"
+        "<tr><td><b>Middle button</b>, or <b>Shift</b> + left</td><td>Pan</td></tr>"
+        "<tr><td><b>Right button</b>, or the <b>wheel</b></td><td>Zoom</td></tr>"
+        "<tr><td><b>Ctrl</b> + left button</td><td>Spin around the viewing direction</td></tr>"
+        "</table>"
+        "<p>In <i>Move camera</i> mode the mouse moves the camera; in <i>Move objects</i> mode "
+        "it moves the object under the mouse pointer.</p>"
+        "<h3>Keys in the 3D view</h3>"
+        "<table cellspacing='4'>"
+        "<tr><td><b>C</b></td><td>Mouse moves the camera</td></tr>"
+        "<tr><td><b>A</b></td><td>Mouse moves objects</td></tr>"
+        "<tr><td><b>R</b></td><td>Reset view: show all objects</td></tr>"
+        "<tr><td><b>Space</b></td><td>Pick the point under the mouse pointer (shown in the status bar)</td></tr>"
+        "<tr><td><b>+</b> / <b>-</b></td><td>Larger or smaller annotation sphere</td></tr>"
+        "</table>"
+        "<h3>Shortcuts</h3>"
+        "<table cellspacing='4'>"
+        "<tr><td><b>Ctrl+O</b> / <b>Ctrl+S</b></td><td>Open / save</td></tr>"
+        "<tr><td><b>Ctrl+Shift+S</b></td><td>Save screenshot</td></tr>"
+        "<tr><td><b>Ctrl+P</b></td><td>Object properties</td></tr>"
+        "<tr><td><b>Ctrl+Z</b></td><td>Undo cut</td></tr>"
+        "<tr><td><b>Ctrl+W</b></td><td>Close all</td></tr>"
+        "<tr><td><b>F1</b></td><td>This help</td></tr>"
+        "</table>"));
+    box.exec();
 }

@@ -34,7 +34,7 @@ to override.
   line: `Sumatra mesh1.stl mesh2.vtp`
 - `Sumatra --help` lists the command line options; **Help > About** shows the version.
 - Colours, point size, line width, background and the colour map are set in your
-  own `SumatraSettings.json`: **Options > Open settings folder** opens its folder
+  own `SumatraSettings.json`: **Help > Open settings folder** opens its folder
   (`~/.config/Sumatra` on Linux, `%LOCALAPPDATA%\Sumatra` on Windows). It is created
   from the defaults on first start; changes apply after a restart.
 

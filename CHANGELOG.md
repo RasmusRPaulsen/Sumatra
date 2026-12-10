@@ -18,7 +18,7 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
   - Options: move objects with the mouse (also keys A and C), gradient background,
     and seven colour maps for scalars. The default colour map comes from
     `ColorBar` in `SumatraSettings.json`.
-  - Manipulate: flip, save and load the cut plane.
+  - Cut with plane: flip, save and load the plane.
   - Process: mirror object, close holes, normals from the camera, and merge all
     objects into one point cloud.
   - Process: compare (distance from one object to another), ICP alignment,
@@ -32,10 +32,21 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
     mode), optionally saving one cycle as PNG frames.
   - Process: PCA normals for point clouds (now with VTK's normal estimation,
     oriented consistently), and projecting one surface onto another.
-- Keyboard shortcuts for open, save, undo and exit.
+- New menu layout: **View** (display and camera), **Object** (object properties,
+  surface values, mouse mode, create, mirror, cut with plane, annotate),
+  **Process** (normals, mesh, point clouds, scalars) and **Compare** (operations on
+  two or more objects). Labels use sentence case, and "..." marks items that open
+  a dialog.
+- A simpler toolbar: open, save, object properties, surface values and the mouse
+  mode (move camera or move objects), which is also shown in the status bar.
+- File > Recent files; the open dialog starts in the folder of the last file.
+- Camera > Reset view (key R).
+- Help > Mouse and keyboard (F1) lists the mouse buttons, keys and shortcuts.
+- Keyboard shortcuts for open, save, save screenshot (Ctrl+Shift+S), object
+  properties (Ctrl+P), undo cut, close all (Ctrl+W) and exit.
 - Each user has their own editable settings file (`~/.config/Sumatra` on Linux,
   `%LOCALAPPDATA%\Sumatra` on Windows), created from the defaults on first start.
-  **Options > Open settings folder** opens it.
+  **Help > Open settings folder** opens it.
 - Ubuntu `.deb` package (24.04 and newer): installs for all users with a menu entry
   and the `sumatra` command.
 - Linux AppImage: `--install-desktop` adds Sumatra to your own applications menu

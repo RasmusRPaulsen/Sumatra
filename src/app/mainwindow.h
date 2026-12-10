@@ -50,6 +50,7 @@ private slots:
     void createPrimitive();
     void exportScene();
     void showAbout();
+    void showMouseKeyboardHelp();
     void closeAll();
     void saveScreenshot();
     void saveCamera();
@@ -125,7 +126,18 @@ private:
     QAction* loadCameraAct;
     QAction* rotateCameraAct;
     QAction* gradientBackgroundAct;
-    QAction* actorInteractionAct;
+    QActionGroup* mouseModeGroup;
+    QAction* mouseCameraAct;
+    QAction* mouseObjectsAct;
+    QAction* resetViewAct;
+    QAction* mouseKeyboardHelpAct;
+    QAction* clearRecentAct = nullptr;
+    QList<QAction*> recentFileActs;
+    static constexpr int MaxRecentFiles = 10;
+    class QLabel* mMouseModeLabel = nullptr;
+    QStringList readRecentFiles() const;
+    void writeRecentFiles(const QStringList& files);
+    void updateRecentFileActions();
     QActionGroup* colourMapGroup;
     QAction* flipPlaneAct;
     QAction* savePlaneAct;
