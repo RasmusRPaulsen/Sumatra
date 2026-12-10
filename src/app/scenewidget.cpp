@@ -18,6 +18,9 @@
 #include <vtkTIFFWriter.h>
 #include <vtkWindowToImageFilter.h>
 
+#include <QOpenGLContext>
+#include <QOpenGLFunctions>
+
 #include <sstream>
 
 #include "GeneralUtils.h"
@@ -312,4 +315,21 @@ bool SceneWidget::SaveScreenshot(const std::string& fname)
     writer->SetFileName(fname.c_str());
     writer->Write();
     return writer->GetErrorCode() == 0;
+}
+
+QString SceneWidget::OpenGLInfo()
+{
+    makeCurrent();
+    QString info;
+    if (QOpenGLContext* ctx = QOpenGLContext::currentContext())
+    {
+        QOpenGLFunctions* f = ctx->functions();
+        auto str = [f](GLenum name) {
+            const GLubyte* s = f->glGetString(name);
+            return s ? QString::fromLatin1(reinterpret_cast<const char*>(s)) : QStringLiteral("?");
+        };
+        info = tr("%1 (%2), OpenGL %3").arg(str(GL_RENDERER), str(GL_VENDOR), str(GL_VERSION));
+    }
+    doneCurrent();
+    return info.isEmpty() ? tr("unknown") : info;
 }

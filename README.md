@@ -14,16 +14,24 @@ Sumatra, and not all of the original features have been ported yet.
 
 ## Installing
 
-Download the installer for your platform from the
-[releases page](https://github.com/RasmusRPaulsen/Sumatra/releases).
+Download a package from the
+[releases page](https://github.com/RasmusRPaulsen/Sumatra/releases):
+
+- **Windows:** the installer (`.exe`), or the portable `.zip`.
+- **Ubuntu (24.04 and newer), for all users:**
+  `sudo apt install ./Sumatra-x.y.z-amd64.deb`, then start Sumatra from the
+  applications menu or with `sumatra`.
+- **Linux, without installing:** the `.AppImage`; make it executable and run it.
 
 ## Using
 
 - Open files with **File > Open**, by dragging them onto the window, or on the command
   line: `Sumatra mesh1.stl mesh2.vtp`
 - `Sumatra --help` lists the command line options; **Help > About** shows the version.
-- Colours, point size and line width defaults are set in `SumatraSettings.json`,
-  next to the program.
+- Colours, point size, line width, background and the colour map are set in your
+  own `SumatraSettings.json`: **Options > Open settings folder** opens its folder
+  (`~/.config/Sumatra` on Linux, `%LOCALAPPDATA%\Sumatra` on Windows). It is created
+  from the defaults on first start; changes apply after a restart.
 
 ## Building from source
 

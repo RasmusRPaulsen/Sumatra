@@ -11,7 +11,8 @@ target_link_libraries(test_scene PRIVATE
     VTK::RenderingContextOpenGL2
     VTK::RenderingGL2PSOpenGL2)
 target_compile_definitions(test_scene PRIVATE
-    SUMATRA_TEST_OUTPUT_DIR="${CMAKE_CURRENT_BINARY_DIR}")
+    SUMATRA_TEST_OUTPUT_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+    SUMATRA_DEFAULT_SETTINGS="${PROJECT_SOURCE_DIR}/resources/settings/SumatraSettings.json")
 sumatra_target_defaults(test_scene)
 
 vtk_module_autoinit(TARGETS test_scene MODULES ${VTK_LIBRARIES})

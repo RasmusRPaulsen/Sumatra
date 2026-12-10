@@ -84,8 +84,9 @@ cd build/release
 cpack                 # installer and zip, or: cpack -G ZIP
 ```
 
-The packages are written to `build/release/packages`. The Linux AppImage is built by
-the GitHub workflow (`.github/workflows/build.yml`), which shows the steps.
+The packages are written to `build/release/packages`. The Linux AppImage and `.deb`
+are built by the GitHub workflow (`.github/workflows/build.yml`), which shows the
+steps; the `.deb` is made from the AppImage folder by `tools/make_deb.sh`.
 
 ## Options
 

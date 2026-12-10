@@ -1,6 +1,8 @@
 #include "SumatraSettings.h"
 
 #include <qdir.h>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <qcoreapplication.h>
 #include <qfile.h>
 #include <QJsonDocument>
@@ -18,13 +20,49 @@ CSumatraSettings::~CSumatraSettings()
 {
 }
 
+QString CSumatraSettings::UserSettingsFile()
+{
+    const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    return base + QStringLiteral("/Sumatra/SumatraSettings.json");
+}
+
+QString CSumatraSettings::DefaultSettingsFile()
+{
+    return QCoreApplication::applicationDirPath() + QStringLiteral("/SumatraSettings.json");
+}
+
 bool CSumatraSettings::ReadSettings()
 {
-    QString setdir = QCoreApplication::applicationDirPath();
-    QString setname = setdir + "/SumatraSettings.json";
+    return ReadSettings(UserSettingsFile(), DefaultSettingsFile());
+}
 
-    QFile loadFile(setname);
+bool CSumatraSettings::ReadSettings(const QString& userFile, const QString& defaultFile)
+{
     mLastError.clear();
+
+    // First start: give the user an editable copy of the default settings
+    if (!QFileInfo::exists(userFile) && QFileInfo::exists(defaultFile))
+    {
+        QDir().mkpath(QFileInfo(userFile).absolutePath());
+        if (QFile::copy(defaultFile, userFile))
+        {
+            // The default may be read-only (inside the AppImage, or in Program Files)
+            QFile::setPermissions(userFile, QFile::permissions(userFile) | QFileDevice::WriteOwner | QFileDevice::ReadOwner);
+        }
+    }
+
+    if (QFileInfo::exists(userFile))
+        return ReadSettingsFile(userFile);
+
+    // The user's folder is not writable: use the installed defaults directly
+    return ReadSettingsFile(defaultFile);
+}
+
+bool CSumatraSettings::ReadSettingsFile(const QString& setname)
+{
+    QFile loadFile(setname);
+    mSettingsFileUsed = setname;
+    mColors.clear();
 
     if (!loadFile.open(QIODevice::ReadOnly)) {
         mLastError = QStringLiteral("Could not open the settings file %1. Default settings are used.")

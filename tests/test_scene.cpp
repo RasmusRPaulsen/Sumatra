@@ -17,6 +17,10 @@
 #include <vtkSphereSource.h>
 #include <vtkXMLPolyDataWriter.h>
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+
 #include <cmath>
 #include <cstdio>
 #include <iostream>
@@ -236,6 +240,41 @@ int main()
     reloaded.Init();
     check(reloaded.ReadFile(savedFile) && polygons(reloaded, 0) == polygons(scene, 0),
         "saved file reads back with the same triangles");
+
+    // --- Settings ------------------------------------------------------------
+    {
+        const QString base = QString::fromStdString(dir) + QStringLiteral("/settings_test");
+        QDir(base).removeRecursively();
+        const QString defaultFile = base + QStringLiteral("/install/SumatraSettings.json");
+        const QString userFile = base + QStringLiteral("/user/Sumatra/SumatraSettings.json");
+        QDir().mkpath(base + QStringLiteral("/install"));
+        QFile::copy(QStringLiteral(SUMATRA_DEFAULT_SETTINGS), defaultFile);
+        // Installed defaults are read-only, e.g. inside the AppImage
+        QFile::setPermissions(defaultFile, QFileDevice::ReadOwner | QFileDevice::ReadUser);
+
+        CSumatraSettings userSettings;
+        check(userSettings.ReadSettings(userFile, defaultFile), "settings read on first start");
+        check(QFileInfo::exists(userFile) && userSettings.SettingsFileUsed() == userFile,
+            "first start copies the default settings to the user's folder");
+        check(QFileInfo(userFile).isWritable(), "the user's settings file is writable");
+
+        QFile f(userFile);
+        f.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        f.write("{ \"PointSize\": 7 }");
+        f.close();
+        CSumatraSettings edited;
+        check(edited.ReadSettings(userFile, defaultFile) && edited.mPointSize == 7,
+            "edits in the user's file are used (not overwritten by the default)");
+
+        f.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        f.write("{ broken");
+        f.close();
+        CSumatraSettings broken;
+        check(!broken.ReadSettings(userFile, defaultFile) && !broken.LastError().isEmpty(),
+            "an invalid settings file is reported");
+
+        QFile::setPermissions(defaultFile, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    }
 
     std::cout << (failures == 0 ? "All tests passed" : std::to_string(failures) + " test(s) failed") << std::endl;
     return failures;

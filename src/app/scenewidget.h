@@ -53,6 +53,9 @@ public:
     //! Is undo avaiable
     bool UndoAvailable() const;
 
+    //! OpenGL vendor, renderer and version, e.g. to see whether the GPU or software rendering is used
+    QString OpenGLInfo();
+
     //! Save the current view as an image (.png, .jpg, .bmp or .tif, chosen by the extension)
     bool SaveScreenshot(const std::string& fname);
 

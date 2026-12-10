@@ -10,6 +10,10 @@
 #include <qstringlist.h>
 #include <QTimer>
 #include <QApplication>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileInfo>
+#include <QUrl>
 
 #include <vtkRenderer.h>
 #include <vtkVersion.h>
@@ -664,6 +668,10 @@ void MainWindow::createActions()
     normalsFromCameraAct->setStatusTip(tr("Set the normals of an object to point towards the camera"));
     connect(normalsFromCameraAct, &QAction::triggered, this, &MainWindow::normalsFromCamera);
 
+    openSettingsFolderAct = new QAction(tr("Open &settings folder"), this);
+    openSettingsFolderAct->setStatusTip(tr("Open the folder with your settings file (changes apply after a restart)"));
+    connect(openSettingsFolderAct, &QAction::triggered, this, &MainWindow::openSettingsFolder);
+
     compareAct = new QAction(tr("Co&mpare..."), this);
     compareAct->setStatusTip(tr("Distance from one object to another, shown as scalars"));
     connect(compareAct, &QAction::triggered, this, &MainWindow::compareObjects);
@@ -723,6 +731,8 @@ void MainWindow::createMenus()
     menu->addAction(gradientBackgroundAct);
     QMenu* colourMenu = menu->addMenu(tr("Colour &map"));
     colourMenu->addActions(colourMapGroup->actions());
+    menu->addSeparator();
+    menu->addAction(openSettingsFolderAct);
 
     menu = menuBar()->addMenu(tr("&Manipulate"));
     menu->addAction(CutWithPlaneAct);
@@ -833,6 +843,8 @@ void MainWindow::showAbout()
         "<p>%2</p>"
         "<p>Build: %3 (%4)<br>"
         "Qt %5, VTK %6</p>"
+        "<p>Graphics: %8<br>"
+        "Settings: %9</p>"
         "<p>Copyright &copy; Rasmus R. Paulsen, DTU Compute.<br>"
         "Released under the MIT License.</p>"
         "<p><a href=\"%7\">%7</a></p>")
@@ -842,7 +854,9 @@ void MainWindow::showAbout()
              QString::fromLatin1(v::buildDate),
              QString::fromLatin1(qVersion()),
              QString::fromLatin1(vtkVersion::GetVTKVersion()),
-             QString::fromLatin1(v::homepage));
+             QString::fromLatin1(v::homepage))
+        .arg(ui->sceneWidget->OpenGLInfo().toHtmlEscaped(),
+             QDir::toNativeSeparators(mSettings->SettingsFileUsed()).toHtmlEscaped());
     QMessageBox::about(this, tr("About Sumatra"), text);
 }
 
@@ -1047,4 +1061,18 @@ void MainWindow::mergePoints()
     if (mObjectPropsDlg)
         mObjectPropsDlg->FullUpdate();
     forceRendering();
+}
+
+void MainWindow::openSettingsFolder()
+{
+    QString file = mSettings->SettingsFileUsed();
+    if (file.isEmpty())
+        file = CSumatraSettings::UserSettingsFile();
+    const QString folder = QFileInfo(file).absolutePath();
+    QDir().mkpath(folder);
+    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(folder)))
+        QMessageBox::information(this, tr("Sumatra settings"),
+            tr("Your settings file is:\n%1").arg(QDir::toNativeSeparators(file)));
+    else
+        updateStatusBarMessage(tr("Edit SumatraSettings.json and restart Sumatra to apply the changes"));
 }

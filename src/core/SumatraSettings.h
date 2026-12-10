@@ -17,10 +17,27 @@ class CSumatraSettings
 		//! Destructor
 		virtual ~CSumatraSettings();
 
-		//! Read SumatraSettings.json next to the executable.
-		/** Returns false if the file is missing or invalid; the defaults are then
-		    used and LastError() says what went wrong. */
+		//! Read the user's settings file (see UserSettingsFile())
+		/** On first start, the default SumatraSettings.json installed next to the
+		    executable is copied to the user's settings folder, where the user can edit it.
+		    Returns false if no valid file could be read; the defaults are then used and
+		    LastError() says what went wrong. */
 		bool ReadSettings();
+
+		//! As ReadSettings(), with explicit paths (used by the tests)
+		/** \param userFile the user's settings file, created from defaultFile if missing
+		    \param defaultFile the settings installed with Sumatra */
+		bool ReadSettings(const QString& userFile, const QString& defaultFile);
+
+		//! The user's settings file: ~/.config/Sumatra/SumatraSettings.json on Linux,
+		//! %LOCALAPPDATA%\Sumatra\SumatraSettings.json on Windows
+		static QString UserSettingsFile();
+
+		//! The default settings file installed next to the executable
+		static QString DefaultSettingsFile();
+
+		//! The file the settings were read from by the last ReadSettings()
+		QString SettingsFileUsed() const { return mSettingsFileUsed; }
 
 		//! Description of the last error from ReadSettings()
 		QString LastError() const { return mLastError; }
@@ -47,6 +64,11 @@ class CSumatraSettings
 		QString mTest;
 
 		QString mLastError;
+
+		QString mSettingsFileUsed;
+
+		//! Read and parse one settings file
+		bool ReadSettingsFile(const QString& fileName);
 };
 
 #endif

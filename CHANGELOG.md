@@ -25,6 +25,13 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
     find closest points, and merge the points of two objects.
   - Create: trapezoid.
 - Keyboard shortcuts for open, save, undo and exit.
+- Each user has their own editable settings file (`~/.config/Sumatra` on Linux,
+  `%LOCALAPPDATA%\Sumatra` on Windows), created from the defaults on first start.
+  **Options > Open settings folder** opens it.
+- Ubuntu `.deb` package (24.04 and newer): installs for all users with a menu entry
+  and the `sumatra` command.
+- **Help > About** shows the graphics card and OpenGL version in use (to check
+  for slow software rendering) and the settings file.
 - `--help` and `--version` command line options.
 - Version information in the Windows file properties of `Sumatra.exe`.
 - This changelog and a documented release process.

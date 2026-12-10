@@ -63,6 +63,7 @@ private slots:
     void icpAlignment();
     void findClosestPoints();
     void mergePoints();
+    void openSettingsFolder();
 
 protected:
     void dropEvent(QDropEvent* event);
@@ -125,6 +126,7 @@ private:
     QAction* icpAct;
     QAction* findClosestPointsAct;
     QAction* mergePointsAct;
+    QAction* openSettingsFolderAct;
 
     QTimer* mRotateTimer = nullptr;
 };

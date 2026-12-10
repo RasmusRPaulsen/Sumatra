@@ -151,6 +151,30 @@ jobs:
           mkdir -p build/release/packages
           mv Sumatra-*.AppImage build/release/packages/
 
+      # Linux: .deb for all users, from the same folder as the AppImage
+      - name: Package .deb
+        if: runner.os == 'Linux'
+        run: |
+          BASE=$(sed -nE 's/^[[:space:]]+VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt | head -1)
+          test -n "$BASE"
+          if [ "$GITHUB_REF" = "refs/tags/v$BASE" ]; then
+            DEB_VERSION="$BASE"
+          else
+            # Development build: sorts before the release ("~")
+            DEB_VERSION="$BASE~dev$(git rev-list --count HEAD)+g$(git rev-parse --short HEAD)"
+          fi
+          bash tools/make_deb.sh AppDir "$DEB_VERSION" build/release/packages
+
+      - name: Smoke test .deb
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          sudo apt-get install -y ./build/release/packages/Sumatra-*.deb
+          sumatra --version
+          test -f /usr/share/applications/sumatra.desktop
+          sudo apt-get remove -y sumatra
+
       - name: Smoke test AppImage
         if: runner.os == 'Linux'
         env:
@@ -166,6 +190,7 @@ jobs:
             build/release/packages/Sumatra-*.exe
             build/release/packages/Sumatra-*.zip
             build/release/packages/Sumatra-*.AppImage
+            build/release/packages/Sumatra-*.deb
           if-no-files-found: error
 
   # Only for tags vX.Y.Z: draft release with the packages from both builds.

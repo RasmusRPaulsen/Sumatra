@@ -59,6 +59,8 @@ longer if VTK has to be rebuilt) there is a **draft** release on the repository'
 
 - `Sumatra-x.y.z-win64.exe`: Windows installer
 - `Sumatra-x.y.z-win64.zip`: Windows, portable (unzip and run `bin/Sumatra.exe`)
+- `Sumatra-x.y.z-amd64.deb`: Ubuntu 24.04 and newer, for all users
+  (`sudo apt install ./Sumatra-x.y.z-amd64.deb`)
 - `Sumatra-x.y.z-x86_64.AppImage`: Linux (make executable and run)
 
 and the changelog section as release notes. Check it, then press **Publish release**.
@@ -72,7 +74,8 @@ Tags always start with `v` (`v0.3.0`). The tag `0.2.0` predates this convention.
 
 - Sumatra, the VTK libraries, Qt with its plugins and, on Windows, the Visual C++
   runtime, so nothing else needs to be installed.
-- `SumatraSettings.json` next to the program.
+- The default `SumatraSettings.json` next to the program. On first start it is copied
+  to the user's settings folder, where it can be edited.
 - Licenses of Sumatra and the third-party libraries, in `share/doc/sumatra`.
 
 The Windows installer adds a Start menu entry, a desktop shortcut and an uninstaller,

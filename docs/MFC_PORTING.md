@@ -105,3 +105,16 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 |-----------------------------|------------|--------|----------|-------|
 | About                       | Done       |        |          | Version, build, Qt and VTK versions |
 | Help                        | Missing    | S–M    |    4      | Could link to a user guide in `docs/` or on GitHub |
+
+## New: settings, installation and remote graphics
+
+Not in the MFC version; suggestions for the Qt version.
+
+| Feature                     | Status     | Effort | Priority | Notes |
+|-----------------------------|------------|--------|----------|-------|
+| Per-user settings file      | Done       | S      |    1      | Copy the bundled `SumatraSettings.json` to `~/.config/Sumatra/` (Linux) or `%LOCALAPPDATA%\Sumatra\` (Windows) on first start and read it from there. Today it is read-only inside the AppImage and in `Program Files` |
+| Options > Open settings folder | Done    | S      |    1      | Opens the folder with the user's settings file |
+| Linux `.deb` package        | Done       | M      |    1      | For all users: `sudo apt install ./sumatra_….deb`, system-wide menu entry and icon, clean `apt remove`; built by CI next to the AppImage |
+| AppImage `--install-desktop` | Missing   | S      |     2     | For one user, no admin rights: writes the menu entry and icon to `~/.local/share/` (and `--uninstall-desktop`) |
+| Start with `vglrun` automatically | Missing | S–M |     2     | Start script in the `.deb` and the AppImage: use `vglrun` when it is installed and the session is remote (ThinLinc); `SUMATRA_VGLRUN=0/1` overrides. Needs the ThinLinc environment variables checked on our machines |
+| Show OpenGL renderer in About | Done     | S      |    1      | E.g. "NVIDIA …" vs "llvmpipe" (software), to see whether `vglrun`/GPU rendering is active |
