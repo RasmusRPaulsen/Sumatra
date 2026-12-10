@@ -324,6 +324,19 @@ void MainWindow::showOpenFileDialog()
     }
 }
 
+void MainWindow::openFiles(const QStringList& fileNames)
+{
+    const bool wasEmpty = ui->sceneWidget->get3DScene()->GetNumberOfSurfaces() == 0;
+    for (const QString& fileName : fileNames)
+        openFile(fileName);
+    // Opening one file at a time keeps the camera; files opened together are all shown
+    if (wasEmpty && fileNames.size() > 1)
+    {
+        ui->sceneWidget->get3DScene()->ResetCamera();
+        forceRendering();
+    }
+}
+
 void MainWindow::openFile(const QString& fileName)
 {
     const int before = ui->sceneWidget->get3DScene()->GetNumberOfSurfaces();
@@ -992,11 +1005,10 @@ void MainWindow::dropEvent(QDropEvent* event)
     {
         QList<QUrl> urlList = mimeData->urls();
 
-        // extract the local paths of the files
-        for (int i = 0; i < urlList.size(); i++)
-        {
-            openFile(urlList.at(i).toLocalFile());
-        }
+        QStringList files;
+        for (const QUrl& url : urlList)
+            files.append(url.toLocalFile());
+        openFiles(files);
     }    
 }
 
@@ -1498,7 +1510,8 @@ void MainWindow::showMouseKeyboardHelp()
         "<tr><td><b>C</b></td><td>Mouse moves the camera</td></tr>"
         "<tr><td><b>A</b></td><td>Mouse moves objects</td></tr>"
         "<tr><td><b>R</b></td><td>Reset view: show all objects</td></tr>"
-        "<tr><td><b>Space</b></td><td>Pick the point under the mouse pointer (shown in the status bar)</td></tr>"
+        "<tr><td><b>Space</b></td><td>Cutting with a plane: cut. Annotating with a sphere: mark the points "
+        "inside it. Otherwise: show the point under the mouse pointer in the status bar</td></tr>"
         "<tr><td><b>+</b> / <b>-</b></td><td>Larger or smaller annotation sphere</td></tr>"
         "</table>"
         "<h3>Shortcuts</h3>"

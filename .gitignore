@@ -50,3 +50,6 @@ CMakeUserPresets.json
 out/
 .idea/
 cmake-build-*/
+
+# Example data for local testing (not part of the repository)
+/test_data/

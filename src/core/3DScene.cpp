@@ -1,4 +1,5 @@
 #include "3DScene.h"
+#include <filesystem>
 #include <fstream>
 
 #include <QFile>
@@ -495,6 +496,14 @@ void C3DScene::AddSurfaceToRenderer(CSurfaceProperties *sp)
 
 bool C3DScene::ReadFile(const std::string &fname)
 {
+	// fname is UTF-8 (from Qt)
+	std::error_code ec;
+	if (!std::filesystem::is_regular_file(std::filesystem::path(reinterpret_cast<const char8_t*>(fname.c_str())), ec))
+	{
+		ReportWarning("File not found: " + fname);
+		return false;
+	}
+
 	//! Very special hack for multi-surface obj files
 	if (CGeneralUtils::GetExtensionFromFilename(fname) == "obj")
 	{
@@ -530,6 +539,7 @@ bool C3DScene::ReadFile(const std::string &fname)
 	if (!surfProbs->ReadFromFile(fname))
 	{
 		delete surfProbs;
+		ReportWarning("Could not read " + fname + "\nThe file type is not supported, or the file is damaged.");
 		return false;
 	}
 

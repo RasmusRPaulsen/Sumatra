@@ -42,6 +42,8 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 - File > Recent files; the open dialog starts in the folder of the last file.
 - Camera > Reset view (key R).
 - Help > Mouse and keyboard (F1) lists the mouse buttons, keys and shortcuts.
+- A user guide ([docs/USER_GUIDE.md](docs/USER_GUIDE.md)) and a new README with
+  screenshots.
 - Keyboard shortcuts for open, save, save screenshot (Ctrl+Shift+S), object
   properties (Ctrl+P), undo cut, close all (Ctrl+W) and exit.
 - Each user has their own editable settings file (`~/.config/Sumatra` on Linux,
@@ -82,6 +84,13 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 - A missing or invalid `SumatraSettings.json` is reported with the reason, and the
   default settings are used. Previously the background colour was then undefined.
 - Two memory leaks when transforming surfaces.
+- Files opened together (on the command line, or dragged in at once) are all in
+  view; before, the camera fitted only the first.
+- Windowed sinc smoothing normalises the coordinates first, as VTK recommends, so
+  the result no longer depends on the size and position of the object.
+- A crash in scalar threshold when no points were left.
+- A file that is missing or cannot be read is reported in a message box, instead
+  of VTK's own error window (VTK messages now go to the console).
 
 ### Removed
 - Unused dependency on Qt Xml.

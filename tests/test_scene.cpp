@@ -97,6 +97,22 @@ int main()
     messages.clear();
 
     // --- Reading -------------------------------------------------------------
+    messages.clear();
+    check(!scene.ReadFile(dir + "/no_such_file.vtk") && messages.size() == 1 &&
+          messages.back().rfind("File not found", 0) == 0, "a missing file is reported");
+    {
+        QFile garbage(QString::fromStdString(dir + "/garbage.vtk"));
+        if (!garbage.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            check(false, "write test file");
+        garbage.write("this is not a VTK file\n");
+    }
+    messages.clear();
+    vtkObject::GlobalWarningDisplayOff(); // VTK's own error text is not needed here
+    check(!scene.ReadFile(dir + "/garbage.vtk") && messages.size() == 1 &&
+          messages.back().rfind("Could not read", 0) == 0 && scene.GetNumberOfSurfaces() == 0,
+        "a file that cannot be read is reported");
+    vtkObject::GlobalWarningDisplayOn();
+    messages.clear();
     check(scene.ReadFile(sphereFile), "read sphere .vtp");
     check(scene.GetNumberOfSurfaces() == 1, "scene has one surface");
     const vtkIdType spherePolys = polygons(scene, 0);
@@ -175,7 +191,8 @@ int main()
 
     {
         QFile notCamera(QString::fromStdString(dir + "/not_a_camera.json"));
-        notCamera.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        if (!notCamera.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            check(false, "write test file");
         notCamera.write("{ \"PointSize\": 7 }");
         notCamera.close();
     }
@@ -396,14 +413,16 @@ int main()
         check(QFileInfo(userFile).isWritable(), "the user's settings file is writable");
 
         QFile f(userFile);
-        f.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            check(false, "write test file");
         f.write("{ \"PointSize\": 7 }");
         f.close();
         CSumatraSettings edited;
         check(edited.ReadSettings(userFile, defaultFile) && edited.mPointSize == 7,
             "edits in the user's file are used (not overwritten by the default)");
 
-        f.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            check(false, "write test file");
         f.write("{ broken");
         f.close();
         CSumatraSettings broken;

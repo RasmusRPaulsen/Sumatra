@@ -10,9 +10,34 @@
 
 #include <cstdio>
 
+#include <vtkNew.h>
+#include <vtkObjectFactory.h>
+#include <vtkOutputWindow.h>
+
+namespace
+{
+//! VTK messages go to stderr instead of VTK's own popup window; Sumatra reports
+//! problems itself with message boxes
+class StdErrOutputWindow : public vtkOutputWindow
+{
+public:
+    static StdErrOutputWindow* New();
+    vtkTypeMacro(StdErrOutputWindow, vtkOutputWindow);
+    void DisplayText(const char* text) override
+    {
+        std::fputs(text, stderr);
+        std::fputs("\n", stderr);
+    }
+};
+vtkStandardNewMacro(StdErrOutputWindow);
+} // namespace
+
 int main(int argc, char* argv[])
 {
     QSurfaceFormat::setDefaultFormat(QVTKOpenGLNativeWidget::defaultFormat());
+
+    vtkNew<StdErrOutputWindow> vtkOutput;
+    vtkOutputWindow::SetInstance(vtkOutput);
 
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("Sumatra"));
@@ -52,8 +77,7 @@ int main(int argc, char* argv[])
     MainWindow mainWindow;
     mainWindow.show();
 
-    for (const QString& fileName : parser.positionalArguments())
-        mainWindow.openFile(fileName);
+    mainWindow.openFiles(parser.positionalArguments());
 
     return app.exec();
 }

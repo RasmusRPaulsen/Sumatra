@@ -25,6 +25,8 @@ public:
     ~MainWindow();
 
     void openFile(const QString& fileName);
+    //! Open several files; if the scene was empty, the view then shows all of them
+    void openFiles(const QStringList& fileNames);
 
 private slots:
     int selectObjectDialog();

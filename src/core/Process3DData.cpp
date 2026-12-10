@@ -268,6 +268,8 @@ void CProcess3DData::DoSmoothSurface(vtkPolyData *source, vtkPolyData *smooth, i
 		smoother->SetInputData(source);
 		smoother->SetNumberOfIterations(NumIt);
 		smoother->SetPassBand(RelaxFactor);
+		// Recommended by VTK: makes the result independent of the object's size and position
+		smoother->NormalizeCoordinatesOn();
 		smoother->SetBoundarySmoothing(BoundarySmooth);
 		smoother->SetFeatureEdgeSmoothing(FeatureEdgeSmooth);
 		smoother->SetFeatureAngle(FeatureAngle);
