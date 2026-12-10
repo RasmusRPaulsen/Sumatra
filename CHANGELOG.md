@@ -24,12 +24,18 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
   - Process: compare (distance from one object to another), ICP alignment,
     find closest points, and merge the points of two objects.
   - Create: trapezoid.
+  - View: surface values window with scalar statistics (opens after compare and ICP),
+    and a toolbar; the toolbar and status bar can be hidden.
+  - Process: scalar threshold, scalar filtering, random point resampling,
+    point cloud subsampling, and remeshing.
 - Keyboard shortcuts for open, save, undo and exit.
 - Each user has their own editable settings file (`~/.config/Sumatra` on Linux,
   `%LOCALAPPDATA%\Sumatra` on Windows), created from the defaults on first start.
   **Options > Open settings folder** opens it.
 - Ubuntu `.deb` package (24.04 and newer): installs for all users with a menu entry
   and the `sumatra` command.
+- Linux AppImage: `--install-desktop` adds Sumatra to your own applications menu
+  (no admin rights needed); `--uninstall-desktop` removes it.
 - Linux: in ThinLinc sessions Sumatra starts with VirtualGL (`vglrun`) when it is
   installed, for GPU rendering; `SUMATRA_VGLRUN=0/1` overrides.
 - **Help > About** shows the graphics card and OpenGL version in use (to check

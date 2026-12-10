@@ -14,6 +14,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QUrl>
+#include <QStyle>
 
 #include <vtkRenderer.h>
 #include <vtkVersion.h>
@@ -668,6 +669,35 @@ void MainWindow::createActions()
     normalsFromCameraAct->setStatusTip(tr("Set the normals of an object to point towards the camera"));
     connect(normalsFromCameraAct, &QAction::triggered, this, &MainWindow::normalsFromCamera);
 
+    surfaceValuesAct = new QAction(tr("Surface &values"), this);
+    surfaceValuesAct->setStatusTip(tr("Statistics of an object: points, cells and scalar values"));
+    connect(surfaceValuesAct, &QAction::triggered, this, [this]() { showSurfaceValues(); });
+
+    scalarThresholdAct = new QAction(tr("Scalar &threshold..."), this);
+    scalarThresholdAct->setStatusTip(tr("Keep the points with scalar values in a range"));
+    connect(scalarThresholdAct, &QAction::triggered, this, &MainWindow::scalarThreshold);
+
+    scalarFilteringAct = new QAction(tr("Scalar &filtering..."), this);
+    scalarFilteringAct->setStatusTip(tr("Smooth the scalar values"));
+    connect(scalarFilteringAct, &QAction::triggered, this, &MainWindow::scalarFiltering);
+
+    randomResampleAct = new QAction(tr("&Random point resampling..."), this);
+    randomResampleAct->setStatusTip(tr("Create a point cloud with random points on a surface"));
+    connect(randomResampleAct, &QAction::triggered, this, &MainWindow::randomResample);
+
+    subsampleAct = new QAction(tr("Point cloud &subsampling..."), this);
+    subsampleAct->setStatusTip(tr("Keep a random subset of the points"));
+    connect(subsampleAct, &QAction::triggered, this, &MainWindow::subsamplePointCloud);
+
+    remeshAct = new QAction(tr("Re&mesh..."), this);
+    remeshAct->setStatusTip(tr("Remesh a surface to a target edge length"));
+    connect(remeshAct, &QAction::triggered, this, &MainWindow::remesh);
+
+    showStatusBarAct = new QAction(tr("Status &bar"), this);
+    showStatusBarAct->setCheckable(true);
+    showStatusBarAct->setChecked(true);
+    connect(showStatusBarAct, &QAction::toggled, statusBar(), &QWidget::setVisible);
+
     openSettingsFolderAct = new QAction(tr("Open &settings folder"), this);
     openSettingsFolderAct->setStatusTip(tr("Open the folder with your settings file (changes apply after a restart)"));
     connect(openSettingsFolderAct, &QAction::triggered, this, &MainWindow::openSettingsFolder);
@@ -712,6 +742,7 @@ void MainWindow::createMenus()
     menu = menuBar()->addMenu(tr("&View"));
     menu->addAction(showAxesAct);
     menu->addAction(showScalarBarAct);
+    menu->addAction(surfaceValuesAct);
     menu->addSeparator();
     QMenu* cameraMenu = menu->addMenu(tr("&Camera"));
     cameraMenu->addActions(cameraViewActs);
@@ -719,6 +750,27 @@ void MainWindow::createMenus()
     cameraMenu->addAction(saveCameraAct);
     cameraMenu->addAction(loadCameraAct);
     menu->addAction(rotateCameraAct);
+    menu->addSeparator();
+    // Toolbar: the most used actions
+    mToolBar = addToolBar(tr("Toolbar"));
+    mToolBar->setObjectName(QStringLiteral("mainToolBar"));
+    openAct->setIcon(style()->standardIcon(QStyle::SP_DialogOpenButton));
+    saveFileAct->setIcon(style()->standardIcon(QStyle::SP_DialogSaveButton));
+    mToolBar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mToolBar->addAction(openAct);
+    mToolBar->addAction(saveFileAct);
+    mToolBar->addSeparator();
+    mToolBar->addAction(optionsObjectPropAct);
+    mToolBar->addAction(surfaceValuesAct);
+    mToolBar->addSeparator();
+    mToolBar->addAction(actorInteractionAct);
+    mToolBar->addAction(CutWithPlaneAct);
+    mToolBar->addSeparator();
+    mToolBar->addActions(cameraViewActs);
+    QAction* toolBarAct = mToolBar->toggleViewAction();
+    toolBarAct->setText(tr("&Toolbar"));
+    menu->addAction(toolBarAct);
+    menu->addAction(showStatusBarAct);
 
     menu = menuBar()->addMenu(tr("&Create"));
     menu->addAction(createPrimitiveAct);
@@ -754,6 +806,14 @@ void MainWindow::createMenus()
     menu->addAction(ProcessSmoothAct);
     menu->addAction(closeHolesAct);
     menu->addAction(mirrorObjectAct);
+    menu->addAction(remeshAct);
+    menu->addSeparator();
+    QMenu* scalarsMenu = menu->addMenu(tr("Sca&lars"));
+    scalarsMenu->addAction(scalarThresholdAct);
+    scalarsMenu->addAction(scalarFilteringAct);
+    QMenu* pointsMenu = menu->addMenu(tr("Point clou&ds"));
+    pointsMenu->addAction(randomResampleAct);
+    pointsMenu->addAction(subsampleAct);
     menu->addSeparator();
     menu->addAction(visualizeFeatureEdgesAct);
     menu->addAction(computeConnectivityAct);
@@ -798,6 +858,14 @@ void MainWindow::updateEnabledActions()
     closeHolesAct->setEnabled(anyObjects);
     normalsFromCameraAct->setEnabled(anyObjects);
     mergeAllSetsAct->setEnabled(anyObjects);
+    surfaceValuesAct->setEnabled(anyObjects);
+    scalarThresholdAct->setEnabled(anyObjects);
+    scalarFilteringAct->setEnabled(anyObjects);
+    randomResampleAct->setEnabled(anyObjects);
+    subsampleAct->setEnabled(anyObjects);
+    remeshAct->setEnabled(anyObjects);
+    if (mSurfaceValuesDlg && mSurfaceValuesDlg->isVisible())
+        mSurfaceValuesDlg->showObject();
 
     // Operations on two objects
     const bool twoObjects = ui->sceneWidget->get3DScene()->GetNumberOfSurfaces() > 1;
@@ -1008,7 +1076,8 @@ void MainWindow::compareObjects()
     if (!dlg.exec())
         return;
 
-    if (scene->DoCompare(dlg.sourceId(), dlg.targetId(), dlg.signedDistance(), dlg.replaceSource(), dlg.excludeEdgePoints()))
+    const bool ok = scene->DoCompare(dlg.sourceId(), dlg.targetId(), dlg.signedDistance(), dlg.replaceSource(), dlg.excludeEdgePoints());
+    if (ok)
     {
         scene->SetScalarBarVisible(true);
         updateStatusBarMessage(tr("Distances are shown as scalars on the result"));
@@ -1016,6 +1085,8 @@ void MainWindow::compareObjects()
     if (mObjectPropsDlg)
         mObjectPropsDlg->FullUpdate();
     forceRendering();
+    if (ok)
+        showSurfaceValues(dlg.replaceSource() ? dlg.sourceId() : scene->GetNumberOfSurfaces() - 1);
 }
 
 void MainWindow::icpAlignment()
@@ -1035,6 +1106,8 @@ void MainWindow::icpAlignment()
     if (mObjectPropsDlg)
         mObjectPropsDlg->FullUpdate();
     forceRendering();
+    if (ok)
+        showSurfaceValues(parms.ApplyTransformTo == CICPParameters::eSource ? int(parms.SourceID) : scene->GetNumberOfSurfaces() - 1);
 }
 
 void MainWindow::findClosestPoints()
@@ -1075,4 +1148,70 @@ void MainWindow::openSettingsFolder()
             tr("Your settings file is:\n%1").arg(QDir::toNativeSeparators(file)));
     else
         updateStatusBarMessage(tr("Edit SumatraSettings.json and restart Sumatra to apply the changes"));
+}
+
+void MainWindow::showSurfaceValues(int id)
+{
+    if (!mSurfaceValuesDlg)
+        mSurfaceValuesDlg = new SurfaceValuesDlg(ui->sceneWidget->get3DScene(), this);
+    mSurfaceValuesDlg->showObject(id);
+    mSurfaceValuesDlg->show();
+    mSurfaceValuesDlg->raise();
+}
+
+namespace
+{
+//! Run a scene operation with a wait cursor
+template <typename F>
+void busy(F f)
+{
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    f();
+    QApplication::restoreOverrideCursor();
+}
+} // namespace
+
+void MainWindow::scalarThreshold()
+{
+    ScalarThresholdDlg dlg(ui->sceneWidget->get3DScene(), this);
+    if (!dlg.exec())
+        return;
+    ui->sceneWidget->get3DScene()->ScalarThreshold(dlg.objectId(), dlg.replaceSource(), dlg.low(), dlg.high());
+    forceRendering();
+}
+
+void MainWindow::scalarFiltering()
+{
+    ScalarFilterDlg dlg(ui->sceneWidget->get3DScene(), this);
+    if (!dlg.exec())
+        return;
+    busy([&]() { ui->sceneWidget->get3DScene()->ScalarFiltering(dlg.objectId(), dlg.replaceSource(), dlg.radius()); });
+    forceRendering();
+}
+
+void MainWindow::randomResample()
+{
+    RandomResampleDlg dlg(ui->sceneWidget->get3DScene(), this);
+    if (!dlg.exec())
+        return;
+    busy([&]() { ui->sceneWidget->get3DScene()->RandomResample(dlg.objectId(), dlg.replaceSource(), dlg.numberOfPoints(), dlg.copyNormals()); });
+    forceRendering();
+}
+
+void MainWindow::subsamplePointCloud()
+{
+    SubsamplePointCloudDlg dlg(ui->sceneWidget->get3DScene(), this);
+    if (!dlg.exec())
+        return;
+    ui->sceneWidget->get3DScene()->SubSamplePointCloud(dlg.objectId(), dlg.replaceSource(), dlg.numberOfPoints());
+    forceRendering();
+}
+
+void MainWindow::remesh()
+{
+    RemeshDlg dlg(ui->sceneWidget->get3DScene(), this);
+    if (!dlg.exec())
+        return;
+    busy([&]() { ui->sceneWidget->get3DScene()->DoRemesh(dlg.objectId(), dlg.replaceSource(), dlg.scalarTargetLengths(), dlg.targetLength()); });
+    forceRendering();
 }

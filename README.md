@@ -21,7 +21,7 @@ Download a package from the
 - **Ubuntu (24.04 and newer), for all users:**
   `sudo apt install ./Sumatra-x.y.z-amd64.deb`, then start Sumatra from the
   applications menu or with `sumatra`.
-- **Linux, without installing:** the `.AppImage`; make it executable and run it.
+- **Linux, without installing:** the `.AppImage`; make it executable and run it. To add it to your applications menu, run it once with `--install-desktop`.
 
 In remote ThinLinc sessions on Linux, Sumatra starts itself with VirtualGL
 (`vglrun`) when it is installed, so it renders on the GPU. **Help > About** shows the

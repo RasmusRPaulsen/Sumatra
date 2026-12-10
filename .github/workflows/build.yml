@@ -191,7 +191,18 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           APPIMAGE_EXTRACT_AND_RUN: 1
-        run: ./build/release/packages/Sumatra-*.AppImage --version
+        run: |
+          APP=$(ls "$PWD"/build/release/packages/Sumatra-*.AppImage)
+          "$APP" --version
+          # Menu entry for this user, in a temporary home folder
+          export HOME=$(mktemp -d) XDG_DATA_HOME=
+          "$APP" --install-desktop
+          ENTRY="$HOME/.local/share/applications/sumatra.desktop"
+          cat "$ENTRY"
+          grep -qF "Exec=\"$APP\" %F" "$ENTRY"
+          test -s "$HOME/.local/share/icons/hicolor/256x256/apps/sumatra.png"
+          "$APP" --uninstall-desktop
+          test ! -e "$ENTRY"
 
       - name: Upload packages
         uses: actions/upload-artifact@v7

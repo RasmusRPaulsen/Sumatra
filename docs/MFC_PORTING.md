@@ -48,8 +48,8 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 |-----------------------------|------------|--------|----------|-------|
 | Scalar bar                  | Done       |        |          | |
 | Axes                        | Done       |        |          | |
-| Toolbar / Status bar toggles | Missing   | S      |    2      | The Qt version has a status bar but no toolbar |
-| Surface values              | Missing    | M      |     2     | Window with the scalar value(s) of the picked point |
+| Toolbar / Status bar toggles | Done      | S      |    2      | Toolbar with open, save, object properties, surface values, move objects, cut plane and camera views; both can be hidden in the View menu |
+| Surface values              | Done       | M      |     2     | View > Surface values: points, cells and scalar statistics (min, max, mean, sdev, median, RMS, 5 % and 95 % fractiles) of an object, as in MFC. Stays open and updates; opens by itself after Compare and ICP; Copy button |
 | Rotate camera               | Done       | S      |      1    | Continuous rotation |
 | Camera: front, back, left, right, top, bottom, isometric | Done    | S | 2 | Same directions as MFC |
 | Camera: save / load         | Done       | S      |      3    | Saved as JSON (the MFC `.suc` format was dropped) |
@@ -85,8 +85,8 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 | Compare (surface distance)  | Done       | M      |     1     | Options: signed, exclude edge points, replace source |
 | ICP (align two surfaces)    | Done       | M      |      1    | `DoICPAlignment` |
 | Flip object                 | Done       | S      |      2    | Mirror in x; named "Mirror object" |
-| Scalars: threshold          | Logic only | M      |     2     | |
-| Scalars: filtering          | Logic only | M      |     2     | Sphere radius |
+| Scalars: threshold          | Done       | M      |     2     | Process > Scalars; the range defaults to the object's scalar range |
+| Scalars: filtering          | Done       | M      |     2     | Process > Scalars; sphere radius defaults to twice the average edge length |
 | Calculate feature edges     | Done       |        |          | |
 | Connectivity                | Done       |        |          | |
 | Close holes                 | Done       | S      |     1     | |
@@ -94,10 +94,10 @@ Effort: **S** = menu entry or simple input box, **M** = new dialog,
 | Merge points (two objects)  | Done       | M      |    1      | `DoMerge` |
 | Projecting: surface on surface | Logic only | M   |    3      | Options: signed, create displacement |
 | Surface reconstruction: MRF | Stub       | L      |    -      | Needs porting of the MRF reconstruction code |
-| Random point resampling     | Logic only | M      |    2      | |
-| Point cloud subsampling     | Logic only | M      |    2      | |
+| Random point resampling     | Done       | M      |    2      | Process > Point clouds |
+| Point cloud subsampling     | Done       | M      |    2      | Process > Point clouds |
 | Merge all sets              | Done       | S      |    3      | Merges all objects into one point cloud |
-| Remesh (GEL)                | Logic only | M      |    2      | Target edge length, or lengths from scalars; tested in `tests/test_scene.cpp` |
+| Remesh (GEL)                | Done       | M      |    2      | Process > Remesh; target edge length (defaults to the average) or lengths from scalars |
 
 ## Help
 
@@ -115,6 +115,6 @@ Not in the MFC version; suggestions for the Qt version.
 | Per-user settings file      | Done       | S      |    1      | Copy the bundled `SumatraSettings.json` to `~/.config/Sumatra/` (Linux) or `%LOCALAPPDATA%\Sumatra\` (Windows) on first start and read it from there. Today it is read-only inside the AppImage and in `Program Files` |
 | Options > Open settings folder | Done    | S      |    1      | Opens the folder with the user's settings file |
 | Linux `.deb` package        | Done       | M      |    1      | For all users: `sudo apt install ./sumatra_….deb`, system-wide menu entry and icon, clean `apt remove`; built by CI next to the AppImage |
-| AppImage `--install-desktop` | Missing   | S      |     2     | For one user, no admin rights: writes the menu entry and icon to `~/.local/share/` (and `--uninstall-desktop`) |
+| AppImage `--install-desktop` | Done      | S      |     2     | For one user, no admin rights: writes the menu entry and icon to `~/.local/share/` (and `--uninstall-desktop`); tested in CI |
 | Start with `vglrun` automatically | Done    | S–M |     2     | Start script in the `.deb` and the AppImage: use `vglrun` when it is installed and the session is remote (ThinLinc); `SUMATRA_VGLRUN=0/1` overrides. ThinLinc is recognised by `TLSESSIONDATA`; script in `resources/linux/sumatra-launcher.sh` |
 | Show OpenGL renderer in About | Done     | S      |    1      | E.g. "NVIDIA …" vs "llvmpipe" (software), to see whether `vglrun`/GPU rendering is active |

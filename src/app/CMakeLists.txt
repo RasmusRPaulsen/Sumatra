@@ -10,6 +10,7 @@ set(SUMATRA_APP_SOURCES
     dialogs/manipulateobjectdlg.cpp dialogs/manipulateobjectdlg.h dialogs/manipulateobjectdlg.ui
     dialogs/objectpropertiesdlg.cpp dialogs/objectpropertiesdlg.h dialogs/objectpropertiesdlg.ui
     dialogs/processdlgs.cpp         dialogs/processdlgs.h
+    desktopintegration.cpp          desktopintegration.h
     dialogs/savefiledlg.cpp         dialogs/savefiledlg.h         dialogs/savefiledlg.ui
     dialogs/smoothdlg.cpp           dialogs/smoothdlg.h           dialogs/smoothdlg.ui
     dialogs/subdividedlg.cpp        dialogs/subdividedlg.h        dialogs/subdividedlg.ui

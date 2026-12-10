@@ -1904,8 +1904,6 @@ void C3DScene::ScalarThreshold(unsigned int SourceID, bool ReplaceSurface, doubl
 	if(clipper2->GetOutput()->GetNumberOfPoints() == 0)
 	{
 	  ReportWarning("Thresholding resulted in zero points, new point cloud was not created!");
-	  clipper->Delete();
-	  clipper2->Delete();
 	}
 	else
 	{
@@ -2746,7 +2744,7 @@ std::string C3DScene::GetSurfaceValues(unsigned int id) const
 		return "Surface ID out of range";
 
 	vtkPolyData *pd = m_Surfaces[id]->m_polyData;
-	return vtkExtMisc::GetSurfaceValues(pd, "\r\n");
+	return vtkExtMisc::GetSurfaceValues(pd, "\n");
 }
 
 void C3DScene::SetScalarRange(unsigned int id, double *range)

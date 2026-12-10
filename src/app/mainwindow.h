@@ -6,6 +6,7 @@
 #include <QString>
 #include <QActionGroup>
 #include <QTimer>
+#include <QToolBar>
 #include "objectpropertiesdlg.h"
 #include "SumatraSettings.h"
 
@@ -64,6 +65,12 @@ private slots:
     void findClosestPoints();
     void mergePoints();
     void openSettingsFolder();
+    void showSurfaceValues(int id = -1);
+    void scalarThreshold();
+    void scalarFiltering();
+    void randomResample();
+    void subsamplePointCloud();
+    void remesh();
 
 protected:
     void dropEvent(QDropEvent* event);
@@ -127,6 +134,15 @@ private:
     QAction* findClosestPointsAct;
     QAction* mergePointsAct;
     QAction* openSettingsFolderAct;
+    QAction* surfaceValuesAct;
+    QAction* scalarThresholdAct;
+    QAction* scalarFilteringAct;
+    QAction* randomResampleAct;
+    QAction* subsampleAct;
+    QAction* remeshAct;
+    QAction* showStatusBarAct;
+    QToolBar* mToolBar = nullptr;
+    class SurfaceValuesDlg* mSurfaceValuesDlg = nullptr;
 
     QTimer* mRotateTimer = nullptr;
 };

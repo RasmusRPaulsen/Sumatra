@@ -241,6 +241,40 @@ int main()
     const double alignedCenter[3] = { (aligned[0] + aligned[1]) / 2, (aligned[2] + aligned[3]) / 2, (aligned[4] + aligned[5]) / 2 };
     check(near(alignedCenter, origCenter, 0.02), "ICP moves the shifted sphere onto the original");
 
+    // --- Priority 2: scalar threshold and filtering, resampling ---------------
+    // Distances from the shifted sphere to the original: 0 to about 0.2
+    scene.DoCompare(shifted, fixedSphere, false, false, false);
+    const unsigned int withDistances = scene.GetNumberOfSurfaces() - 1;
+    double distRange[2];
+    check(scene.GetSurfaceScalarRange(withDistances, distRange) && distRange[1] > 0.1, "compare gives distances");
+    const double middle = (distRange[0] + distRange[1]) / 2;
+
+    scene.ScalarThreshold(withDistances, false, distRange[0], middle);
+    const unsigned int thresholded = scene.GetNumberOfSurfaces() - 1;
+    double thrRange[2] = { 0, 1e9 };
+    scene.GetSurfaceScalarRange(thresholded, thrRange);
+    check(scene.GetPolyData(thresholded)->GetNumberOfPoints() < scene.GetPolyData(withDistances)->GetNumberOfPoints() &&
+          thrRange[1] <= middle + 1e-6, "scalar threshold keeps only points in the range");
+
+    double avgEdge = 0;
+    scene.ComputeAverageEdgelengths(withDistances, avgEdge);
+    scene.ScalarFiltering(withDistances, false, 3 * avgEdge);
+    const unsigned int filtered = scene.GetNumberOfSurfaces() - 1;
+    double filtRange[2] = { 0, 0 };
+    scene.GetSurfaceScalarRange(filtered, filtRange);
+    check(scene.GetPolyData(filtered)->GetNumberOfPoints() == scene.GetPolyData(withDistances)->GetNumberOfPoints() &&
+          filtRange[1] - filtRange[0] < distRange[1] - distRange[0], "scalar filtering smooths (narrower range)");
+
+    scene.RandomResample(fixedSphere, false, 500, true);
+    const unsigned int resampled = scene.GetNumberOfSurfaces() - 1;
+    check(scene.GetPolyData(resampled)->GetNumberOfPoints() == 500, "random resampling gives the requested points");
+
+    scene.SubSamplePointCloud(resampled, false, 100);
+    check(scene.GetPolyData(scene.GetNumberOfSurfaces() - 1)->GetNumberOfPoints() == 100,
+        "point cloud subsampling keeps the requested points");
+
+    check(scene.GetSurfaceValues(withDistances).find("Min:") != std::string::npos, "surface values include scalar statistics");
+
     // --- Saving with the object transform -----------------------------------
     const std::string savedFile = dir + "/test_saved.vtp";
     std::remove(savedFile.c_str());

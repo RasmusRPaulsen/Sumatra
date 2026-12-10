@@ -1,12 +1,16 @@
 #ifndef PROCESSDLGS_H
 #define PROCESSDLGS_H
 
-// Dialogs for operations on two objects (a source and a target):
-// compare, ICP alignment, find closest points and merge points.
+// Dialogs for the Process menu: operations on one object (scalar threshold and
+// filtering, resampling, remeshing), on two objects (compare, ICP, closest points,
+// merge points), and the Surface values window.
 
 #include <QDialog>
 
 class QCheckBox;
+class QDialogButtonBox;
+class QLabel;
+class QPlainTextEdit;
 class QComboBox;
 class QDoubleSpinBox;
 class QFormLayout;
@@ -111,6 +115,151 @@ class MergePointsDlg : public TwoObjectDlg
 
 public:
     explicit MergePointsDlg(C3DScene* scene, QWidget* parent = nullptr);
+};
+
+//! Base dialog: choose one object, optionally replace it with the result
+class OneObjectDlg : public QDialog
+{
+    Q_OBJECT
+
+public:
+    OneObjectDlg(C3DScene* scene, const QString& title, const QString& description,
+        QWidget* parent = nullptr);
+
+    int objectId() const;
+    bool replaceSource() const;
+
+protected:
+    QFormLayout* form() const { return mForm; }
+
+    //! Called when another object is chosen; set defaults for it here
+    virtual void updateForObject(int id) = 0;
+
+    //! Call at the end of the subclass constructor (adds the replace option, sets defaults)
+    void finishLayout();
+
+    //! Enable or disable OK, with a note why
+    void setValid(bool valid, const QString& reason = QString());
+
+    bool hasScalars(int id) const;
+    long long pointCount(int id) const;
+
+    C3DScene* mScene;
+
+private:
+    QFormLayout* mForm;
+    QComboBox* mObject;
+    QCheckBox* mReplace;
+    QLabel* mNote;
+    QDialogButtonBox* mButtons;
+};
+
+//! Keep the points with scalar values in a range
+class ScalarThresholdDlg : public OneObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit ScalarThresholdDlg(C3DScene* scene, QWidget* parent = nullptr);
+    double low() const;
+    double high() const;
+
+protected:
+    void updateForObject(int id) override;
+
+private:
+    QDoubleSpinBox* mLow;
+    QDoubleSpinBox* mHigh;
+};
+
+//! Smooth the scalars by averaging in a sphere around each point
+class ScalarFilterDlg : public OneObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit ScalarFilterDlg(C3DScene* scene, QWidget* parent = nullptr);
+    double radius() const;
+
+protected:
+    void updateForObject(int id) override;
+
+private:
+    QDoubleSpinBox* mRadius;
+};
+
+//! Resample a surface with random points (a point cloud)
+class RandomResampleDlg : public OneObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit RandomResampleDlg(C3DScene* scene, QWidget* parent = nullptr);
+    int numberOfPoints() const;
+    bool copyNormals() const;
+
+protected:
+    void updateForObject(int id) override;
+
+private:
+    QSpinBox* mPoints;
+    QCheckBox* mNormals;
+};
+
+//! Keep a random subset of the points of a point cloud
+class SubsamplePointCloudDlg : public OneObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit SubsamplePointCloudDlg(C3DScene* scene, QWidget* parent = nullptr);
+    int numberOfPoints() const;
+
+protected:
+    void updateForObject(int id) override;
+
+private:
+    QSpinBox* mPoints;
+};
+
+//! Remesh a triangle mesh to a target edge length (GEL)
+class RemeshDlg : public OneObjectDlg
+{
+    Q_OBJECT
+
+public:
+    explicit RemeshDlg(C3DScene* scene, QWidget* parent = nullptr);
+    double targetLength() const;
+    bool scalarTargetLengths() const;
+
+protected:
+    void updateForObject(int id) override;
+
+private:
+    void estimateLength();
+
+    QDoubleSpinBox* mLength;
+    QCheckBox* mUseScalars;
+};
+
+//! Statistics of an object: number of points and cells, scalar statistics
+/** Not modal: it can stay open while working. */
+class SurfaceValuesDlg : public QDialog
+{
+    Q_OBJECT
+
+public:
+    explicit SurfaceValuesDlg(C3DScene* scene, QWidget* parent = nullptr);
+
+    //! Refresh the object list and show the given object (-1: keep the current one)
+    void showObject(int id = -1);
+
+private:
+    void updateText();
+
+    C3DScene* mScene;
+    QComboBox* mObject;
+    QPlainTextEdit* mText;
 };
 
 #endif // PROCESSDLGS_H
