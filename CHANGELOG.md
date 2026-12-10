@@ -30,6 +30,8 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
   **Options > Open settings folder** opens it.
 - Ubuntu `.deb` package (24.04 and newer): installs for all users with a menu entry
   and the `sumatra` command.
+- Linux: in ThinLinc sessions Sumatra starts with VirtualGL (`vglrun`) when it is
+  installed, for GPU rendering; `SUMATRA_VGLRUN=0/1` overrides.
 - **Help > About** shows the graphics card and OpenGL version in use (to check
   for slow software rendering) and the settings file.
 - `--help` and `--version` command line options.

@@ -23,12 +23,10 @@ mkdir -p "$PKG/opt/sumatra" "$PKG/usr/bin" "$PKG/usr/share/applications" \
          "$PKG/usr/share/icons/hicolor/256x256/apps" "$PKG/usr/share/doc/sumatra"
 cp -a "$APPDIR/usr/." "$PKG/opt/sumatra/"
 
-# Start command. A script rather than a link, so it can later choose how to
-# start Sumatra (for example with vglrun in remote sessions).
-cat > "$PKG/usr/bin/sumatra" <<'EOF'
-#!/bin/sh
-exec /opt/sumatra/bin/Sumatra "$@"
-EOF
+# Start command: starts Sumatra with vglrun in ThinLinc sessions (see the script)
+SRCDIR=$(dirname "$(realpath "$0")")/..
+sed 's|@SUMATRA_EXE@|/opt/sumatra/bin/Sumatra|' "$SRCDIR/resources/linux/sumatra-launcher.sh" \
+    > "$PKG/usr/bin/sumatra"
 chmod 755 "$PKG/usr/bin/sumatra"
 
 sed 's/^Exec=.*/Exec=sumatra %F/' "$APPDIR/usr/share/applications/sumatra.desktop" \

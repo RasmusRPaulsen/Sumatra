@@ -147,7 +147,11 @@ jobs:
           export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"
           export LINUXDEPLOY_OUTPUT_VERSION="$VERSION"
           export APPIMAGE_EXTRACT_AND_RUN=1
-          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage
+          # Start script: vglrun in ThinLinc sessions (resources/linux/sumatra-launcher.sh)
+          sed 's|@SUMATRA_EXE@|${APPDIR:-$(dirname "$(readlink -f "$0")")}/usr/bin/Sumatra|' \
+            resources/linux/sumatra-launcher.sh > AppRun.sh
+          chmod +x AppRun.sh
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --custom-apprun AppRun.sh --output appimage
           mkdir -p build/release/packages
           mv Sumatra-*.AppImage build/release/packages/
 
@@ -173,6 +177,13 @@ jobs:
           sudo apt-get install -y ./build/release/packages/Sumatra-*.deb
           sumatra --version
           test -f /usr/share/applications/sumatra.desktop
+          # In a ThinLinc session the start script uses vglrun (here a stand-in)
+          mkdir -p fakebin
+          printf '#!/bin/sh\necho "vglrun used"\nexec "$@"\n' > fakebin/vglrun
+          chmod +x fakebin/vglrun
+          TLSESSIONDATA=/tmp PATH="$PWD/fakebin:$PATH" sumatra --version | grep -q "vglrun used"
+          ! (PATH="$PWD/fakebin:$PATH" sumatra --version | grep -q "vglrun used")
+          ! (TLSESSIONDATA=/tmp SUMATRA_VGLRUN=0 PATH="$PWD/fakebin:$PATH" sumatra --version | grep -q "vglrun used")
           sudo apt-get remove -y sumatra
 
       - name: Smoke test AppImage

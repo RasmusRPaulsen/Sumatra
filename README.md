@@ -23,6 +23,11 @@ Download a package from the
   applications menu or with `sumatra`.
 - **Linux, without installing:** the `.AppImage`; make it executable and run it.
 
+In remote ThinLinc sessions on Linux, Sumatra starts itself with VirtualGL
+(`vglrun`) when it is installed, so it renders on the GPU. **Help > About** shows the
+graphics card in use. Set `SUMATRA_VGLRUN=0` (never) or `SUMATRA_VGLRUN=1` (always)
+to override.
+
 ## Using
 
 - Open files with **File > Open**, by dragging them onto the window, or on the command
