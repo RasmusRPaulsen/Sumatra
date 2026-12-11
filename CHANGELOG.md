@@ -8,6 +8,8 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 - Help > About dialog showing the version, exact build, and the Qt and VTK versions.
 - Features from the original (MFC) Sumatra:
@@ -127,5 +129,6 @@ First version of the cross-platform Qt rewrite of the original MFC Sumatra. Not 
 - Geometric primitives (sphere, cube, cylinder, ...).
 - Settings file (`SumatraSettings.json`).
 
-[Unreleased]: https://github.com/RasmusRPaulsen/Sumatra/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/RasmusRPaulsen/Sumatra/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/RasmusRPaulsen/Sumatra/compare/0.2.0...v0.3.0
 [0.2.0]: https://github.com/RasmusRPaulsen/Sumatra/releases/tag/0.2.0
