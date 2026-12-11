@@ -44,6 +44,11 @@ Get the latest version from the [releases page](https://github.com/RasmusRPaulse
 | **Ubuntu 24.04 and newer**, for all users | `sudo apt install ./Sumatra-x.y.z-amd64.deb`, then start Sumatra from the applications menu or with `sumatra` |
 | **Other Linux**, no installation | The `.AppImage`: make it executable and run it. `--install-desktop` adds it to your own applications menu. |
 
+> **Windows warning:** the Windows packages are not code-signed, so Microsoft Defender
+> SmartScreen may show *"Windows protected your PC"* the first time you run them.
+> Click **More info**, then **Run anyway**. Your browser may also say the download is
+> uncommon; choose **Keep**.
+
 > **Remote Linux desktops (ThinLinc):** Sumatra starts itself with VirtualGL (`vglrun`)
 > when it is installed, so it renders on the server's GPU. **Help > About** shows the
 > graphics card in use. Set `SUMATRA_VGLRUN=0` (never) or `SUMATRA_VGLRUN=1` (always)
