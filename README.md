@@ -41,7 +41,7 @@ Get the latest version from the [releases page](https://github.com/RasmusRPaulse
 | System | Package |
 |---|---|
 | **Windows 10/11** | The installer (`Sumatra-x.y.z-win64.exe`), or the portable `.zip` |
-| **Ubuntu 24.04 and newer**, for all users | `sudo apt install ./Sumatra-x.y.z-amd64.deb`, then start Sumatra from the applications menu or with `sumatra` |
+| **Ubuntu 24.04 and newer**, for all users | `sudo apt install ./Sumatra-x.y.z-amd64.deb`, then start Sumatra from the applications menu or with `sumatra`. The package is called `sumatra-surface` (remove it with `sudo apt remove sumatra-surface`). |
 | **Other Linux**, no installation | The `.AppImage`: make it executable and run it. `--install-desktop` adds it to your own applications menu. |
 
 > **Windows warning:** the Windows packages are not code-signed, so Microsoft Defender

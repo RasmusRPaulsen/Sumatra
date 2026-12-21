@@ -9,7 +9,7 @@ endif()
 # About box, Windows file properties, installer, release notes) is generated
 # from it. See docs/RELEASING.md.
 project(Sumatra
-    VERSION 0.3.0
+    VERSION 0.3.1
     DESCRIPTION "Surface Manipulation and Transformation Toolkit"
     HOMEPAGE_URL "https://github.com/RasmusRPaulsen/Sumatra"
     LANGUAGES CXX)

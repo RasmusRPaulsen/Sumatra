@@ -8,6 +8,15 @@ How to add entries and make a release is described in [docs/RELEASING.md](docs/R
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-21
+
+### Fixed
+- Linux: `apt upgrade` replaced Sumatra with Ubuntu's unrelated `sumatra` package
+  (a DNA sequence tool) with the same name. The Sumatra package is now called
+  `sumatra-surface`. Installing it removes the old Sumatra package, and Ubuntu's
+  `sumatra` if present, and apt no longer swaps them. The `sumatra` command, the
+  menu entry and the file names of the downloads are unchanged.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
@@ -129,6 +138,7 @@ First version of the cross-platform Qt rewrite of the original MFC Sumatra. Not 
 - Geometric primitives (sphere, cube, cylinder, ...).
 - Settings file (`SumatraSettings.json`).
 
-[Unreleased]: https://github.com/RasmusRPaulsen/Sumatra/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/RasmusRPaulsen/Sumatra/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/RasmusRPaulsen/Sumatra/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/RasmusRPaulsen/Sumatra/compare/0.2.0...v0.3.0
 [0.2.0]: https://github.com/RasmusRPaulsen/Sumatra/releases/tag/0.2.0

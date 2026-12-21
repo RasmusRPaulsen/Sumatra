@@ -174,7 +174,15 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
+          # Ubuntu's unrelated package "sumatra" (also /usr/bin/sumatra) must be
+          # replaced by ours, and apt must not bring it back
+          sudo apt-get update -qq
+          sudo apt-get install -y sumatra
           sudo apt-get install -y ./build/release/packages/Sumatra-*.deb
+          if dpkg -s sumatra >/dev/null 2>&1; then echo "Ubuntu's sumatra was not replaced"; exit 1; fi
+          dpkg -s sumatra-surface | grep -q '^Status: install ok installed'
+          if apt-get -s upgrade | grep -E '^Inst sumatra( |$)'; then echo "apt would bring back Ubuntu's sumatra"; exit 1; fi
+          sumatra --version | grep -q Sumatra
           sumatra --version
           test -f /usr/share/applications/sumatra.desktop
           # In a ThinLinc session the start script uses vglrun (here a stand-in)

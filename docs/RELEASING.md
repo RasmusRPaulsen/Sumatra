@@ -60,7 +60,8 @@ longer if VTK has to be rebuilt) there is a **draft** release on the repository'
 - `Sumatra-x.y.z-win64.exe`: Windows installer
 - `Sumatra-x.y.z-win64.zip`: Windows, portable (unzip and run `bin/Sumatra.exe`)
 - `Sumatra-x.y.z-amd64.deb`: Ubuntu 24.04 and newer, for all users
-  (`sudo apt install ./Sumatra-x.y.z-amd64.deb`)
+  (`sudo apt install ./Sumatra-x.y.z-amd64.deb`). The package is called
+  `sumatra-surface`, because Ubuntu has an unrelated package called `sumatra`.
 - `Sumatra-x.y.z-x86_64.AppImage`: Linux (make executable and run)
 
 and the changelog section as release notes. Check it, then press **Publish release**.
